@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>眼睛瑜珈・每日打卡與視力紀錄</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>眼睛瑜珈</h1>
+  <p class="sub">每日打卡與視力紀錄</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="頁面">
+  <button role="tab" id="tab-today" aria-controls="view-today" aria-selected="true">今日打卡</button>
+  <button role="tab" id="tab-vision" aria-controls="view-vision" aria-selected="false">視力紀錄</button>
+  <button role="tab" id="tab-data" aria-controls="view-data" aria-selected="false">資料備份</button>
+</nav>
+
+<main>
+<!-- 今日打卡 -->
+<section id="view-today" role="tabpanel" aria-labelledby="tab-today">
+  <div class="card">
+    <div class="datebar">
+      <button class="icon" id="day-prev" aria-label="前一天">‹</button>
+      <div class="datetext">
+        <div id="day-label" class="daylabel"></div>
+        <button class="link" id="day-today">回到今天</button>
+      </div>
+      <button class="icon" id="day-next" aria-label="後一天">›</button>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="day-bar"></div></div>
+    <div id="day-count" class="muted"></div>
+    <div class="stats">
+      <div><b id="streak">0</b><span>連續天數</span></div>
+      <div><b id="best">0</b><span>最長連續</span></div>
+      <div><b id="month-days">0</b><span>本月有做天數</span></div>
+    </div>
+    <p class="muted small">「有做」＝當天至少勾選一項。老師說每天做一點就好，重點是每天都有做。</p>
+  </div>
+
+  <div class="warn" role="note">開車時不做任何練習，也不要看太陽。</div>
+
+  <div id="checklist"></div>
+
+  <div class="card">
+    <div class="monthbar">
+      <button class="icon" id="cal-prev" aria-label="上個月">‹</button>
+      <h2 id="cal-title"></h2>
+      <button class="icon" id="cal-next" aria-label="下個月">›</button>
+    </div>
+    <div id="calendar" class="calendar"></div>
+    <div class="legend muted small">
+      <span><i class="sw s0"></i>未做</span>
+      <span><i class="sw s1"></i>有做</span>
+      <span><i class="sw s2"></i>做一半以上</span>
+      <span><i class="sw s3"></i>全部完成</span>
+    </div>
+    <p class="muted small">點日期可以回頭補記。</p>
+  </div>
+</section>
+
+<!-- 視力紀錄 -->
+<section id="view-vision" role="tabpanel" aria-labelledby="tab-vision" hidden>
+  <div class="card">
+    <h2>新增紀錄</h2>
+    <form id="eye-form" autocomplete="off" novalidate>
+      <label class="field">日期
+        <input type="date" id="f-date" required>
+      </label>
+
+      <fieldset>
+        <legend>裸視視力（小數，例如 0.2）</legend>
+        <div class="row2">
+          <label class="field">右眼
+            <input type="text" inputmode="decimal" id="f-r" placeholder="例如 0.2" required>
+          </label>
+          <label class="field">左眼
+            <input type="text" inputmode="decimal" id="f-l" placeholder="例如 0.9" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>眼鏡度數（選填）</legend>
+        <div class="rx-head"><span></span><span>球面 SPH</span><span>散光 CYL</span><span>軸度 AXIS</span></div>
+        <div class="rx">
+          <b>右眼</b>
+          <input type="text" inputmode="decimal" id="f-r-sph" placeholder="-1.50" aria-label="右眼球面">
+          <input type="text" inputmode="decimal" id="f-r-cyl" placeholder="-0.75" aria-label="右眼散光">
+          <input type="text" inputmode="numeric" id="f-r-axis" placeholder="180" aria-label="右眼軸度">
+        </div>
+        <div class="rx">
+          <b>左眼</b>
+          <input type="text" inputmode="decimal" id="f-l-sph" placeholder="-0.50" aria-label="左眼球面">
+          <input type="text" inputmode="decimal" id="f-l-cyl" placeholder="-0.25" aria-label="左眼散光">
+          <input type="text" inputmode="numeric" id="f-l-axis" placeholder="90" aria-label="左眼軸度">
+        </div>
+        <p class="muted small">球面、散光可填正負值（度數 ÷ 100，例如 150 度＝-1.50）；軸度 0–180。</p>
+      </fieldset>
+
+      <label class="field">備註
+        <textarea id="f-note" rows="3" placeholder="例如：在哪裡量的、當天狀況"></textarea>
+      </label>
+
+      <div id="form-error" class="error" role="alert" hidden></div>
+      <div class="btns">
+        <button type="submit" class="primary" id="f-submit">儲存紀錄</button>
+        <button type="button" id="f-cancel" hidden>取消編輯</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>視力變化</h2>
+    <div id="chart-wrap"></div>
+  </div>
+
+  <div class="card">
+    <h2>紀錄列表</h2>
+    <div id="entries"></div>
+  </div>
+</section>
+
+<!-- 資料備份 -->
+<section id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+  <div class="card">
+    <h2>資料備份</h2>
+    <p>所有資料只存在這個瀏覽器的 localStorage，不會上傳到任何地方。換手機、換電腦或清除瀏覽器資料之前，請先匯出備份。</p>
+    <div class="btns">
+      <button class="primary" id="btn-export">匯出 JSON</button>
+      <button id="btn-import">匯入 JSON</button>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    </div>
+    <p class="muted small">匯入會和目前資料合併：同一天的打勾會合併，同一筆視力紀錄以匯入檔為準。</p>
+    <div id="data-msg" class="msg" role="status" hidden></div>
+  </div>
+  <div class="card">
+    <h2>清除資料</h2>
+    <p class="muted">刪除這個瀏覽器裡的所有打卡與視力紀錄，無法復原。</p>
+    <button class="danger" id="btn-clear">清除全部資料</button>
+  </div>
+  <p class="muted small foot">內容依照 <a href="https://github.com/kelvin30708/eye-yoga-notes/blob/main/%E6%AF%8F%E6%97%A5%E7%B7%B4%E7%BF%92.md">每日練習.md</a> 整理，只記錄老師教的做法，不代表任何效果。視力與度數請以眼科或驗光檢查為準。</p>
+</section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
