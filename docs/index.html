@@ -9,14 +9,20 @@
 </head>
 <body>
 <header class="top">
-  <h1>眼睛瑜珈</h1>
-  <p class="sub">每日打卡與視力紀錄</p>
+  <div class="toprow">
+    <div>
+      <h1>眼睛瑜珈</h1>
+      <p class="sub">每日打卡與視力紀錄</p>
+    </div>
+    <button type="button" id="sync-badge" class="badge st-off" aria-label="同步狀態，點一下開啟設定">僅存本機</button>
+  </div>
 </header>
 
 <nav class="tabs" role="tablist" aria-label="頁面">
   <button role="tab" id="tab-today" aria-controls="view-today" aria-selected="true">今日打卡</button>
   <button role="tab" id="tab-vision" aria-controls="view-vision" aria-selected="false">視力紀錄</button>
-  <button role="tab" id="tab-data" aria-controls="view-data" aria-selected="false">資料備份</button>
+  <button role="tab" id="tab-data" aria-controls="view-data" aria-selected="false">備份</button>
+  <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false">設定</button>
 </nav>
 
 <main>
@@ -128,7 +134,7 @@
 <section id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
   <div class="card">
     <h2>資料備份</h2>
-    <p>所有資料只存在這個瀏覽器的 localStorage，不會上傳到任何地方。換手機、換電腦或清除瀏覽器資料之前，請先匯出備份。</p>
+    <p>資料會存在這個瀏覽器的 localStorage；若在「設定」連線了 GitHub，也會同步到你的私人 repo。想另外留一份檔案備份、或手動在裝置間搬資料時，可以匯出／匯入 JSON。</p>
     <div class="btns">
       <button class="primary" id="btn-export">匯出 JSON</button>
       <button id="btn-import">匯入 JSON</button>
@@ -143,6 +149,38 @@
     <button class="danger" id="btn-clear">清除全部資料</button>
   </div>
   <p class="muted small foot">內容依照 <a href="https://github.com/kelvin30708/eye-yoga-notes/blob/main/%E6%AF%8F%E6%97%A5%E7%B7%B4%E7%BF%92.md">每日練習.md</a> 整理，只記錄老師教的做法，不代表任何效果。視力與度數請以眼科或驗光檢查為準。</p>
+</section>
+<!-- 設定 / GitHub 同步 -->
+<section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <div class="card">
+    <h2>GitHub 同步</h2>
+    <p>把打卡與視力紀錄同步到你自己的私人 GitHub repo <code>kelvin30708/eye-yoga-data</code>（檔案 <code>data.json</code>）。這個網頁是公開的，但你的資料只會存在私人 repo 和你的裝置裡。</p>
+    <div id="sync-status" class="msg st-off" role="status" aria-live="polite">未連線 GitHub，資料只存在這台裝置</div>
+    <p id="token-state" class="muted small"></p>
+
+    <label class="field">貼上 Token
+      <input type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    </label>
+    <div class="btns">
+      <button class="primary" id="btn-token-save" type="button">儲存 Token 並同步</button>
+      <button id="btn-sync-now" type="button">立即同步</button>
+      <button class="danger" id="btn-token-forget" type="button">忘記 Token</button>
+    </div>
+    <p class="muted small">沒有 Token 時，頁面照常運作，資料只存在這台裝置的 localStorage。Token 只存在這個瀏覽器，不會寫進網頁或任何 repo；每台裝置各貼一次。有網路時會自動同步；沒網路時先存在本機，恢復後再上傳。</p>
+  </div>
+
+  <div class="card">
+    <h2>怎麼建立 Token</h2>
+    <ol class="steps">
+      <li>在電腦或手機瀏覽器登入 GitHub，點右上角頭像 → <b>Settings</b>。</li>
+      <li>左側選單拉到最下面，點 <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b>。</li>
+      <li>點 <b>Generate new token</b>，名稱隨意填（例如 eye-yoga），Expiration 選你想要的期限。</li>
+      <li><b>Repository access</b> 選 <b>Only select repositories</b>，只勾選 <b>eye-yoga-data</b>。</li>
+      <li><b>Permissions → Repository permissions → Contents</b> 設為 <b>Read and write</b>（Metadata 會自動是 Read-only，不用動）。</li>
+      <li>按 <b>Generate token</b>，複製以 <code>github_pat_</code> 開頭的 Token（只會顯示一次），貼到上面的欄位，按「儲存 Token 並同步」。</li>
+    </ol>
+    <p class="muted small">Token 過期或被撤銷時，上方會顯示「同步失敗」，重新建立一個再貼上即可。不要把 Token 傳給別人。</p>
+  </div>
 </section>
 </main>
 

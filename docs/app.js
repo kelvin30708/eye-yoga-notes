@@ -115,7 +115,7 @@
   // ---------- 儲存 ----------
   var KEY = "eyeyoga.tracker.v1";
   var memoryOnly = false, memoryData = null;
-  function emptyData() { return { version: 1, checks: {}, entries: [] }; }
+  function emptyData() { return { version: 1, checks: {}, entries: [], deleted: [] }; }
   function load() {
     if (memoryOnly) return memoryData;
     try {
@@ -129,11 +129,13 @@
     }
   }
   var data;
-  function save() {
+  function saveLocal() {
     if (memoryOnly) { memoryData = data; return; }
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
     catch (e) { memoryOnly = true; memoryData = data; showStorageWarning(); }
   }
+  // 使用者每次修改資料都走這裡：存本機，並標記「待上傳到 GitHub」
+  function save() { saveLocal(); markDirty(); }
   function showStorageWarning() {
     var el = document.getElementById("data-msg");
     el.hidden = false; el.className = "msg bad";
@@ -175,9 +177,38 @@
     if (Array.isArray(d.entries)) {
       d.entries.forEach(function (e) { var c = cleanEntry(e); if (c) out.entries.push(c); });
     }
+    if (Array.isArray(d.deleted)) {
+      out.deleted = Array.from(new Set(d.deleted.filter(function (x) { return typeof x === "string" && x && x.length <= 60; })));
+    }
     return out;
   }
   function newId() { return "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  // 合併兩份資料：每天的打勾取聯集；視力紀錄依 id 合併（同 id 以 incoming 為準），
+  // 內容完全相同（日期、視力、備註）但 id 不同的視為重複；已刪除的 id 不會復活。
+  function mergeData(base, incoming) {
+    var out = emptyData();
+    [base, incoming].forEach(function (src) {
+      Object.keys(src.checks).forEach(function (d) {
+        out.checks[d] = Array.from(new Set((out.checks[d] || []).concat(src.checks[d])));
+      });
+    });
+    var del = new Set((base.deleted || []).concat(incoming.deleted || []));
+    out.deleted = Array.from(del);
+    var byId = {}, order = [];
+    base.entries.concat(incoming.entries).forEach(function (e) {
+      if (del.has(e.id)) return;
+      if (!(e.id in byId)) order.push(e.id);
+      byId[e.id] = e;
+    });
+    var seen = {};
+    order.forEach(function (id) {
+      var e = byId[id], k = e.date + "|" + e.r + "|" + e.l + "|" + e.note + "|" + JSON.stringify(e.rx);
+      if (seen[k]) return;
+      seen[k] = true; out.entries.push(e);
+    });
+    return out;
+  }
 
   // ---------- 小工具 ----------
   function $(id) { return document.getElementById(id); }
@@ -189,7 +220,7 @@
   }
 
   // ---------- 分頁 ----------
-  var TABS = ["today", "vision", "data"];
+  var TABS = ["today", "vision", "data", "settings"];
   function showTab(name) {
     TABS.forEach(function (t) {
       var on = t === name;
@@ -352,6 +383,7 @@
       bd.addEventListener("click", function () {
         if (confirm("刪除 " + e.date + " 這筆紀錄？")) {
           data.entries = data.entries.filter(function (x) { return x.id !== e.id; });
+          if (data.deleted.indexOf(e.id) < 0) data.deleted.push(e.id);
           if (editingId === e.id) resetForm();
           save(); renderEntries(); renderChart();
         }
@@ -477,7 +509,7 @@
   function msg(text, bad) { var m = $("data-msg"); m.hidden = false; m.className = "msg" + (bad ? " bad" : ""); m.textContent = text; }
 
   $("btn-export").addEventListener("click", function () {
-    var payload = { app: "eye-yoga-tracker", version: 1, exportedAt: new Date().toISOString(), checks: data.checks, entries: data.entries };
+    var payload = { app: "eye-yoga-tracker", version: 1, exportedAt: new Date().toISOString(), checks: data.checks, entries: data.entries, deleted: data.deleted };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = "eye-yoga-tracker-" + today() + ".json";
@@ -491,16 +523,10 @@
     var parsed;
     try { parsed = JSON.parse(text); } catch (e) { throw new Error("這不是有效的 JSON 檔"); }
     if (!parsed || typeof parsed !== "object" || (parsed.checks === undefined && parsed.entries === undefined)) throw new Error("檔案格式不符，找不到打卡或視力紀錄");
-    var inc = sanitize(parsed), addedDays = 0, addedEntries = 0;
-    Object.keys(inc.checks).forEach(function (d) {
-      var merged = new Set((data.checks[d] || []).concat(inc.checks[d]));
-      if (!data.checks[d]) addedDays++;
-      data.checks[d] = Array.from(merged);
-    });
-    inc.entries.forEach(function (e) {
-      var idx = data.entries.findIndex(function (x) { return x.id === e.id; });
-      if (idx >= 0) data.entries[idx] = e; else { data.entries.push(e); addedEntries++; }
-    });
+    var inc = sanitize(parsed);
+    var days0 = Object.keys(data.checks).length, ent0 = data.entries.length;
+    data = mergeData(data, inc);
+    var addedDays = Object.keys(data.checks).length - days0, addedEntries = data.entries.length - ent0;
     save();
     return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄。";
   }
@@ -519,16 +545,176 @@
   window.__eyeImportText = importText; // 供自動測試使用
 
   $("btn-clear").addEventListener("click", function () {
-    if (confirm("確定要清除這個瀏覽器裡的全部打卡與視力紀錄嗎？無法復原。建議先匯出備份。")) {
+    if (confirm("確定要清除全部打卡與視力紀錄嗎？無法復原。" + (getToken() ? "已連線 GitHub，雲端的資料也會一併被清空。" : "") + "建議先匯出備份。")) {
       data = emptyData(); save(); resetForm(); refreshAll(); msg("已清除全部資料。");
     }
   });
 
   function refreshAll() { renderChecklist(); renderSummary(); renderEntries(); renderChart(); }
 
+
+  // ---------- GitHub 同步（Contents API） ----------
+  var SYNC_REPO = "kelvin30708/eye-yoga-data", SYNC_FILE = "data.json";
+  var TOKEN_KEY = "eyeyoga.token.v1", META_KEY = "eyeyoga.sync.v1";
+  var DEBOUNCE_MS = 3000, MAX_TRIES = 4;
+  var meta = { sha: null, dirty: false, last: null };
+  var localVersion = 0, busy = false, again = false, timer = null;
+
+  try { var m0 = JSON.parse(localStorage.getItem(META_KEY) || "null"); if (m0 && typeof m0 === "object") meta = { sha: m0.sha || null, dirty: !!m0.dirty, last: m0.last || null }; } catch (e) {}
+  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+
+  function canonical(d) {
+    var checks = {};
+    Object.keys(d.checks).sort().forEach(function (k) { checks[k] = d.checks[k].slice().sort(); });
+    var entries = d.entries.slice().sort(function (a, b) {
+      return a.date === b.date ? (a.id < b.id ? -1 : 1) : (a.date < b.date ? -1 : 1);
+    });
+    return { app: "eye-yoga-tracker", version: 1, checks: checks, entries: entries, deleted: (d.deleted || []).slice().sort() };
+  }
+  function sameData(a, b) { return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b)); }
+  function payloadOf(d) {
+    var c = canonical(d);
+    return JSON.stringify({ app: c.app, version: c.version, exportedAt: new Date().toISOString(), checks: c.checks, entries: c.entries, deleted: c.deleted }, null, 2) + "\n";
+  }
+  function encodeB64(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function decodeB64(b64) {
+    var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function SyncError(msg, status) { this.message = msg; this.status = status; }
+  function explain(status, json) {
+    var m = json && json.message ? String(json.message) : "";
+    if (status === 401) return "Token 無效、已過期或已被撤銷（401）";
+    if (status === 403) return /rate limit/i.test(m) ? "超過 GitHub API 次數限制，請稍後再試（403）" : "沒有權限：請確認 Token 的 Contents 權限是 Read and write（403）";
+    if (status === 404) return "找不到 " + SYNC_REPO + "/" + SYNC_FILE + "，或 Token 沒有這個 repo 的權限（404）";
+    return "GitHub 回應 " + status + (m ? "：" + m : "");
+  }
+  function api(method, body) {
+    var url = "https://api.github.com/repos/" + SYNC_REPO + "/contents/" + SYNC_FILE;
+    var opt = { method: method, cache: "no-store", headers: {
+      "Authorization": "Bearer " + getToken(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } };
+    if (body) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+    return fetch(url, opt).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) { return { status: res.status, json: json }; });
+    }, function () { throw new SyncError("網路無法連線，恢復連線後會再試", 0); });
+  }
+  // 讀取雲端：回傳 { sha, data }；檔案不存在時 data 為 null
+  function fetchRemote() {
+    return api("GET").then(function (r) {
+      if (r.status === 200 && r.json && typeof r.json.content === "string") {
+        var parsed;
+        try { parsed = sanitize(JSON.parse(decodeB64(r.json.content))); } catch (e) { parsed = null; }
+        if (!parsed) throw new SyncError("雲端的 data.json 格式無法解析，為避免覆蓋已停止同步", 200);
+        return { sha: r.json.sha, data: parsed };
+      }
+      if (r.status === 404) return { sha: null, data: null };
+      throw new SyncError(explain(r.status, r.json), r.status);
+    });
+  }
+  function putRemote(sha) {
+    var body = { message: "Update tracker data " + new Date().toISOString(), content: encodeB64(payloadOf(data)) };
+    if (sha) body.sha = sha;
+    return api("PUT", body);
+  }
+
+  // 狀態顯示
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function timeStr(ts) { var d = new Date(ts); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function setStatus(kind, text) {
+    var label = { off: "未連線", syncing: "同步中", ok: "已同步", error: "同步失敗" }[kind];
+    var full = kind === "off" ? "未連線 GitHub，資料只存在這台裝置" : label + (text ? "：" + text : "");
+    var b = $("sync-badge"), s = $("sync-status");
+    b.textContent = kind === "off" ? "僅存本機" : label; b.className = "badge st-" + kind; b.title = full;
+    s.textContent = full; s.className = "msg st-" + kind;
+    $("btn-sync-now").disabled = !getToken() || busy;
+    $("btn-token-forget").disabled = !getToken();
+    $("token-state").textContent = getToken() ? "這台裝置已儲存 Token（只存在這個瀏覽器的 localStorage）。" : "這台裝置還沒有 Token。";
+  }
+  function setOkStatus() { setStatus("ok", meta.last ? "最後同步 " + timeStr(meta.last) : ""); }
+
+  function markDirty() {
+    localVersion++; meta.dirty = true; saveMeta();
+    if (getToken()) { setStatus("syncing", "等待上傳變更…"); schedulePush(); }
+  }
+  function schedulePush() { clearTimeout(timer); timer = setTimeout(syncNow, DEBOUNCE_MS); }
+
+  // 完整同步：先讀雲端，需要時合併，必要時上傳；上傳遇到 sha 衝突就重讀、合併、重試
+  function syncNow() {
+    clearTimeout(timer);
+    if (!getToken()) { setStatus("off", ""); return Promise.resolve(); }
+    if (busy) { again = true; return Promise.resolve(); }
+    busy = true; setStatus("syncing", "正在與 GitHub 同步…");
+    var tries = 0;
+    function applyMerged(merged) {
+      if (!sameData(merged, data)) { data = merged; saveLocal(); refreshAll(); }
+    }
+    function cycle(remote) {
+      var v0 = localVersion;
+      if (remote.data) {
+        if (!meta.dirty) {
+          applyMerged(remote.data);                          // 本機沒有未上傳的修改：以雲端為準
+        } else if (remote.sha !== meta.sha) {
+          applyMerged(mergeData(remote.data, data));         // 雲端被別處更新過：合併（本機修改優先）
+        }                                                    // 否則雲端沒人動過：本機修改直接覆蓋（才能正確取消打勾、刪除）
+        if (sameData(data, remote.data)) {
+          meta.sha = remote.sha; if (localVersion === v0) meta.dirty = false; saveMeta(); return Promise.resolve();
+        }
+      }
+      return putRemote(remote.sha).then(function (r) {
+        if (r.status === 200 || r.status === 201) {
+          meta.sha = r.json.content.sha;
+          if (localVersion === v0) meta.dirty = false; else again = true;
+          saveMeta(); return;
+        }
+        if ((r.status === 409 || r.status === 422) && ++tries < MAX_TRIES) {
+          meta.dirty = true; meta.sha = null; saveMeta();    // 強制下一輪走合併
+          return fetchRemote().then(cycle);
+        }
+        if (r.status === 409 || r.status === 422) throw new SyncError("同步衝突，重試 " + MAX_TRIES + " 次仍失敗，請稍後再試", r.status);
+        throw new SyncError(explain(r.status, r.json), r.status);
+      });
+    }
+    return fetchRemote().then(cycle).then(function () {
+      meta.last = Date.now(); saveMeta(); busy = false; setOkStatus();
+    }).catch(function (e) {
+      busy = false; setStatus("error", e && e.message ? e.message : String(e));
+    }).then(function () {
+      if (again) { again = false; schedulePush(); }
+    });
+  }
+  window.__eyeSyncNow = syncNow; // 供自動測試使用
+
+  $("btn-token-save").addEventListener("click", function () {
+    var v = $("token-input").value.trim();
+    if (!v) { setStatus("error", "請先貼上 Token"); return; }
+    try { localStorage.setItem(TOKEN_KEY, v); } catch (e) { setStatus("error", "無法儲存 Token（瀏覽器不允許 localStorage）"); return; }
+    $("token-input").value = "";
+    meta.sha = null; meta.dirty = true; saveMeta();   // 第一次連線：把本機資料和雲端合併
+    syncNow();
+  });
+  $("btn-token-forget").addEventListener("click", function () {
+    if (!confirm("忘記這台裝置上的 Token？本機資料會保留，之後不會再同步，直到重新貼上 Token。")) return;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    clearTimeout(timer); meta.sha = null; saveMeta(); setStatus("off", "");
+  });
+  $("btn-sync-now").addEventListener("click", function () { syncNow(); });
+  $("sync-badge").addEventListener("click", function () { showTab("settings"); });
+  window.addEventListener("online", function () { if (getToken() && meta.dirty) syncNow(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && getToken() && !meta.dirty && !busy) syncNow();
+  });
+
   // ---------- 啟動 ----------
   data = load();
   selDate = today(); calMonth = selDate.slice(0, 7);
   $("f-date").value = today();
   refreshAll();
+  if (getToken()) { setStatus("syncing", "正在與 GitHub 同步…"); syncNow(); } else setStatus("off", "");
 })();

@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.item input:focu
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:var(--line)}
 .sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.s3{background:var(--s3)}
 label.field{display:block;font-size:.9rem;margin:0 0 10px}
-input[type=text],input[type=date],textarea{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px}
+input[type=text],input[type=password],input[type=date],textarea{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px}
 fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
 legend{font-size:.9rem;padding:0 6px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -99,3 +99,18 @@ svg.chart .axis{stroke:var(--muted);stroke-width:1}
 .foot{padding:0 4px 24px}
 a{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.badge{min-height:32px;padding:4px 12px;border-radius:99px;font-size:.8rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted);white-space:nowrap;margin-top:4px}
+.badge.st-ok{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.badge.st-syncing{color:var(--text)}
+.badge.st-error{color:var(--err);border-color:var(--err)}
+.msg.st-ok{background:var(--accent-soft)} .msg.st-off,.msg.st-syncing{background:var(--bg)}
+.msg.st-error{color:var(--err);background:var(--bg);border:1px solid var(--err)}
+.steps{padding-left:1.3rem;margin:8px 0}
+.steps li{margin:0 0 8px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 4px;font-size:.85em;overflow-wrap:anywhere}
+.tabs button{font-size:.92rem}
+button:disabled{opacity:.5;cursor:default}
+
+#token-state{margin:0 0 12px}
