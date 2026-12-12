@@ -78,13 +78,31 @@ async function login(url, base, env) {
 
 async function exchange(env, body) {
   const cfg = await getConfig(env);
-  const res = await fetch("https://github.com/login/oauth/access_token", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "eye-yoga-auth" },
-    body: JSON.stringify(Object.assign({ client_id: cfg.client_id, client_secret: cfg.client_secret }, body)),
-  });
-  const j = await res.json().catch(function () { return {}; });
-  if (!j.access_token) return { error: j.error || "exchange_failed" };
+  // GitHub sometimes answers this endpoint with HTTP 429 {"code":"429","message":"Access to this site has been restricted..."}
+  // (no "error" field), which used to surface as a bare "exchange_failed". Retry those a couple of times, then report the reason.
+  const payload = JSON.stringify(Object.assign({ client_id: cfg.client_id, client_secret: cfg.client_secret }, body));
+  let status = 0, raw = "", j = {};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise(function (r) { setTimeout(r, attempt * 1500); });
+    const res = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "eye-yoga-auth" },
+      body: payload,
+    });
+    status = res.status;
+    raw = await res.text();
+    try { j = JSON.parse(raw); } catch (e) {
+      j = {};
+      if (raw.indexOf("=") > 0 && raw.indexOf("<") < 0) { const f = new URLSearchParams(raw.trim()); f.forEach(function (v, k) { j[k] = v; }); }
+    }
+    if (j.access_token || j.error) break;
+    if (!(status === 429 || status >= 500)) break;
+  }
+  if (!j.access_token) {
+    if (j.error) return { error: String(j.error).slice(0, 60) };
+    if (status === 429) return { error: "rate_limited" };
+    return { error: "exchange_failed_http_" + status };
+  }
   return {
     access_token: j.access_token,
     expires_in: j.expires_in ? String(j.expires_in) : "",
