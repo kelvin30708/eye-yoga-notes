@@ -1,0 +1,20 @@
+{
+  "name": "Eye Yoga Sync kelvin30708",
+  "url": "https://kelvin30708.github.io/eye-yoga-notes/",
+  "description": "Syncs the eye yoga tracker data to the private repo kelvin30708/eye-yoga-data.",
+  "hook_attributes": {
+    "url": "https://eye-yoga-auth.kelvin30708.workers.dev/webhook",
+    "active": false
+  },
+  "redirect_url": "https://eye-yoga-auth.kelvin30708.workers.dev/setup-callback",
+  "callback_urls": [
+    "https://eye-yoga-auth.kelvin30708.workers.dev/callback"
+  ],
+  "setup_url": "https://kelvin30708.github.io/eye-yoga-notes/",
+  "public": false,
+  "default_permissions": {
+    "contents": "write",
+    "metadata": "read"
+  },
+  "default_events": []
+}

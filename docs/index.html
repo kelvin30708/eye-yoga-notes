@@ -158,15 +158,28 @@
     <div id="sync-status" class="msg st-off" role="status" aria-live="polite">未連線 GitHub，資料只存在這台裝置</div>
     <p id="token-state" class="muted small"></p>
 
-    <label class="field">貼上 Token
+    <div id="login-box" hidden>
+      <div class="btns">
+        <button class="primary" id="btn-login" type="button">用 GitHub 登入</button>
+        <button class="danger" id="btn-logout" type="button" hidden>登出</button>
+      </div>
+      <p id="login-user" class="muted small"></p>
+      <p class="muted small">登入後不用再貼 Token，每台裝置登入一次就好。登入只授權這個網頁讀寫 <code>eye-yoga-data</code> 這一個 repo。</p>
+    </div>
+    <div class="btns">
+      <button id="btn-sync-now" type="button">立即同步</button>
+    </div>
+    <details id="pat-details" style="margin-top:12px">
+    <summary>進階：手動貼權杖</summary>
+    <label class="field" style="margin-top:10px">貼上 Token
       <input type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
     </label>
     <div class="btns">
       <button class="primary" id="btn-token-save" type="button">儲存 Token 並同步</button>
-      <button id="btn-sync-now" type="button">立即同步</button>
       <button class="danger" id="btn-token-forget" type="button">忘記 Token</button>
     </div>
-    <p class="muted small">沒有 Token 時，頁面照常運作，資料只存在這台裝置的 localStorage。Token 只存在這個瀏覽器，不會寫進網頁或任何 repo；每台裝置各貼一次。有網路時會自動同步；沒網路時先存在本機，恢復後再上傳。</p>
+    </details>
+    <p class="muted small">沒有登入或 Token 時，頁面照常運作，資料只存在這台裝置的 localStorage。Token 只存在這個瀏覽器，不會寫進網頁或任何 repo；每台裝置各貼一次。有網路時會自動同步；沒網路時先存在本機，恢復後再上傳。</p>
   </div>
 
   <div class="card">

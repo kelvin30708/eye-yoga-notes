@@ -1,0 +1,13 @@
+name = "eye-yoga-auth"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# KV namespace "eye-yoga-auth-config" holds client_id / client_secret / slug after the one-time /setup flow.
+# Put your own namespace id here if you redeploy with wrangler.
+[[kv_namespaces]]
+binding = "CONFIG"
+id = "6afd67813396471d9e384ab59a403535"
+
+# Secrets (never commit): SETUP_KEY (only needed until /setup is done).
+# Optional instead of KV: GH_CLIENT_ID, GH_CLIENT_SECRET  ->  wrangler secret put GH_CLIENT_SECRET
