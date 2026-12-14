@@ -253,7 +253,7 @@
     var set = checkedSet(selDate), we = isWeekend(selDate);
     GROUPS.forEach(function (g) {
       if (g.weekend && !we) return;
-      var card = el("section", "card group");
+      var card = el("section", "card group"); card.dataset.g = g.id;
       var h = el("h2", "", g.title);
       if (g.time) h.appendChild(el("small", "", g.time));
       card.appendChild(h);
@@ -299,7 +299,11 @@
 
   function renderSummary() {
     var s = dayStats(selDate);
-    $("day-label").textContent = labelOf(selDate) + (selDate === today() ? "・今天" : "");
+    (function () { // 「日（週一）・今天」包成 .dow，不在括號中間斷行
+      var t = labelOf(selDate) + (selDate === today() ? "・今天" : ""), i = t.lastIndexOf("日（"), L = $("day-label");
+      L.textContent = ""; L.appendChild(document.createTextNode(t.slice(0, i)));
+      var sp = document.createElement("span"); sp.className = "dow"; sp.textContent = t.slice(i); L.appendChild(sp);
+    })();
     $("day-count").textContent = "已完成 " + s.done + " / " + s.total + " 項";
     $("day-bar").style.width = (s.total ? Math.round(s.done / s.total * 100) : 0) + "%";
     $("day-today").hidden = selDate === today();
@@ -515,6 +519,8 @@
     a.href = url; a.download = "eye-yoga-tracker-" + today() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    try { localStorage.setItem("eyeyoga.lastExport", String(Date.now())); } catch (e) {}
+    showLastExport();
     msg("已匯出 " + a.download + "（" + Object.keys(data.checks).length + " 天打卡、" + data.entries.length + " 筆視力紀錄）。");
   });
 
@@ -838,6 +844,16 @@
     });
     apply(cur);
   })();
+
+  // ---------- 備份：上次匯出時間（只存在這台裝置） ----------
+  function showLastExport() {
+    var p = $("last-export"); if (!p) return;
+    var t = 0; try { t = Number(localStorage.getItem("eyeyoga.lastExport")) || 0; } catch (e) {}
+    var v = $("view-data");
+    if (t > 0) { var d = new Date(t); p.textContent = "上次匯出：" + d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日"; v.classList.remove("no-backup"); }
+    else { p.textContent = "還沒有匯出過備份"; v.classList.add("no-backup"); }
+  }
+  showLastExport();
 
   // ---------- 啟動 ----------
   data = load();

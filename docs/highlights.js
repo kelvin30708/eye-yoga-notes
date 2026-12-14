@@ -96,6 +96,8 @@
   function updateCount() {
     var c = byId("hl-count");
     if (c) c.textContent = "目前有 " + HL.items.length + " 處標記";
+    var card = byId("hl-card");
+    if (card) card.classList.toggle("hl-none", HL.items.length === 0);
   }
   // 從同一段既有標記中挖掉 [s,e)（裁切、切開或刪除）
   function cut(secId, s, e) {
