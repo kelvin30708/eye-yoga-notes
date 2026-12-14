@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>/* 主題：預設跟隨系統；在設定可選淺色／深色 */
+(function(){try{var t=localStorage.getItem("eyeyoga.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <title>眼睛瑜珈・每日打卡與視力紀錄</title>
-<link rel="stylesheet" href="style.css?v=r1a">
+<link rel="stylesheet" href="style.css?v=r1b">
 </head>
 <body>
 <header class="top">
@@ -74,9 +80,10 @@
   <div class="card">
     <h2>新增紀錄</h2>
     <form id="eye-form" autocomplete="off" novalidate>
-      <label class="field">日期
-        <input type="date" id="f-date" required>
+      <label class="field">日期 <span class="muted">（年/月/日）</span>
+        <input type="date" id="f-date" required aria-describedby="f-date-hint">
       </label>
+      <p class="muted small" id="f-date-hint" style="margin:-6px 0 10px">日期的顯示順序依手機設定，請確認是哪一年、哪一月、哪一日。</p>
 
       <fieldset>
         <legend>裸視視力（小數，例如 0.2）</legend>
@@ -159,7 +166,7 @@
     <div class="btns"><button type="button" class="link" id="course-open">全部展開</button><button type="button" class="link" id="course-close">全部收合</button></div>
   </div>
 
-  <details class="card kp" open>
+  <details class="card kp" data-sec="kp-01">
     <summary>🌿 原則與生活習慣</summary>
     <ul>
       <li>輕鬆、簡單，用「Seeing」（觀察就好），不要用「looking」（太累了）。</li>
@@ -170,7 +177,7 @@
     </ul>
   </details>
 
-  <details class="card kp" open>
+  <details class="card kp" data-sec="kp-02">
     <summary>🧘 眼睛瑜珈 3 步驟</summary>
     <h3>1. 暖身 🤸</h3>
     <ul>
@@ -204,7 +211,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-03">
     <summary>🗓️ 一天的流程（平日）</summary>
     <div class="tablewrap"><table class="kp-table">
       <thead><tr><th>時段</th><th>做什麼</th><th>大約時間</th></tr></thead>
@@ -247,7 +254,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-04">
     <summary>✅ 課後小行動</summary>
     <ul>
       <li><b>拿下眼鏡：</b>看近的或慢速時，盡量讓自己習慣裸視的放鬆，而不是戴眼鏡的緊繃。</li>
@@ -257,7 +264,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-05">
     <summary>☀️ 陽光（紅光）</summary>
     <ul>
       <li>早上或黃昏，用太陽光（紅光）看眼球 5 分鐘；之後照背頭轉看太陽。</li>
@@ -267,7 +274,7 @@
     <div class="warn" role="note">開車時不做任何練習，也不要看太陽。</div>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-06">
     <summary>💬 學員群分享的練習</summary>
     <h3>每日肯定句</h3>
     <p>每天對自己說 10 次「沒問題，我能夠應付」。</p>
@@ -305,7 +312,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-07">
     <summary>👆 手指、穴位、其他練習</summary>
     <ul>
       <li>Finger yoga。</li>
@@ -321,7 +328,7 @@
     </figure>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-08">
     <summary>⚠️ 注意事項與禁忌</summary>
     <ul>
       <li>開車時不做任何練習，也不要看太陽。</li>
@@ -336,7 +343,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-09">
     <summary>🥗 飲食：眼部 3 大營養素</summary>
     <p>眼部 3 大營養素：<b>氧氣、黑暗色、食物營養素</b>。</p>
     <div class="tablewrap"><table class="kp-table">
@@ -360,7 +367,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-10">
     <summary>🍵 茶飲（老師 12/03 貼圖）</summary>
     <h3>方寸清潤亮眼飲</h3>
     <p>白菊花 5 朵、桑葉 3g、枸杞 10 粒、麥冬 5 粒、陳皮 2g，沸水 500ml 燜泡 5 分鐘。</p>
@@ -381,7 +388,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-11">
     <summary>🛠️ 工具與資源</summary>
     <ul>
       <li>矽膠洗眼杯、眼周按摩精油、單眼訓練眼罩、針孔眼鏡、艾草冷敷眼膜／冷敷眼罩、光皂、阿育吠陀按摩指環。講義寫著有販售，需要訂購請洽詢 Line 帳號【靈魂之窗眼睛瑜珈 Amar Eye Yoga】。</li>
@@ -392,7 +399,7 @@
     </ul>
   </details>
 
-  <details class="card kp">
+  <details class="card kp" data-sec="kp-12">
     <summary>❓ 常見問題與老師的回答</summary>
     <dl class="faq">
       <dt>肢體活動除了放鬆，需不需要加上重力訓練？</dt>
@@ -444,6 +451,25 @@
     <p class="muted small">沒網路時會先存在這台裝置，恢復連線後自動上傳。第一次登入時，這台裝置上已有的紀錄會併入你的帳號。</p>
   </div>
 
+  <div class="card" id="theme-card">
+    <h2>外觀</h2>
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend class="muted small" style="padding:0">選擇畫面的顏色</legend>
+      <div class="theme-opts" role="radiogroup" aria-label="外觀">
+        <label><input type="radio" name="theme" value="system" checked> 跟隨系統</label>
+        <label><input type="radio" name="theme" value="light"> 淺色</label>
+        <label><input type="radio" name="theme" value="dark"> 深色</label>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="card" id="hl-card">
+    <h2>課程重點・螢光筆</h2>
+    <p class="muted" id="hl-count">目前有 0 處標記</p>
+    <p class="muted small">在「課程重點」分頁選取文字後按「標記」，就能畫上螢光筆。螢光筆標記只存在這台裝置，匯出 JSON 時會一起備份。</p>
+    <div class="btns"><button type="button" class="danger" id="btn-hl-clear">清除全部螢光筆</button></div>
+  </div>
+
   <div class="card" id="privacy">
     <h2>隱私說明</h2>
     <ul class="steps">
@@ -456,10 +482,32 @@
 </section>
 </main>
 
-<footer class="muted small foot" style="max-width:640px;margin:0 auto;text-align:center"><a href="privacy.html">Privacy Policy</a></footer>
+<!-- 螢光筆（只在「課程重點」分頁顯示） -->
+<div class="hl-bar" id="hl-bar" hidden>
+  <button type="button" id="hl-toggle" aria-pressed="false">🖌 螢光筆</button>
+  <span class="hl-colors" id="hl-colors" hidden>
+    <button type="button" class="swatch yellow" data-color="yellow" aria-label="黃色" aria-pressed="true"></button>
+    <button type="button" class="swatch green" data-color="green" aria-label="綠色" aria-pressed="false"></button>
+    <button type="button" class="swatch blue" data-color="blue" aria-label="藍色" aria-pressed="false"></button>
+    <button type="button" class="swatch pink" data-color="pink" aria-label="粉紅色" aria-pressed="false"></button>
+  </span>
+  <button type="button" class="primary" id="hl-apply" hidden disabled>標記</button>
+  <button type="button" id="hl-done" hidden>完成</button>
+</div>
+<div class="hl-hint" id="hl-hint" role="status" hidden>選取文字後按「標記」</div>
+<div class="hl-pop" id="hl-pop" role="toolbar" aria-label="修改螢光筆" hidden>
+  <button type="button" class="swatch yellow" data-color="yellow" aria-label="改成黃色"></button>
+  <button type="button" class="swatch green" data-color="green" aria-label="改成綠色"></button>
+  <button type="button" class="swatch blue" data-color="blue" aria-label="改成藍色"></button>
+  <button type="button" class="swatch pink" data-color="pink" aria-label="改成粉紅色"></button>
+  <button type="button" id="hl-remove">移除</button>
+</div>
+
+<footer class="muted small foot" style="max-width:640px;margin:0 auto;text-align:center"><a href="privacy.html">隱私權說明</a></footer>
 
 <!-- supabase-js（固定版本＋完整性檢查）；載入失敗時頁面照常運作，只是不能登入同步 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=r1a"></script>
+<script src="app.js?v=r1b"></script>
+<script src="highlights.js?v=r1b"></script>
 </body>
 </html>

@@ -509,6 +509,7 @@
 
   $("btn-export").addEventListener("click", function () {
     var payload = { app: "eye-yoga-tracker", version: 1, exportedAt: new Date().toISOString(), checks: data.checks, entries: data.entries, deleted: data.deleted };
+    if (window.eyeHighlights) payload.highlights = window.eyeHighlights.all();
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = "eye-yoga-tracker-" + today() + ".json";
@@ -527,7 +528,13 @@
     data = mergeData(data, inc);
     var addedDays = Object.keys(data.checks).length - days0, addedEntries = data.entries.length - ent0;
     save();
-    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄。";
+    var hlMsg = "";
+    if (Array.isArray(parsed.highlights) && window.eyeHighlights) {
+      var before = window.eyeHighlights.all().length;
+      window.eyeHighlights.merge(parsed.highlights);
+      hlMsg = "，螢光筆標記 " + window.eyeHighlights.all().length + " 處（原本 " + before + " 處）";
+    }
+    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄" + hlMsg + "。";
   }
   $("file-import").addEventListener("change", function (ev) {
     var f = ev.target.files && ev.target.files[0];
@@ -743,6 +750,7 @@
     var p = withCloud ? deleteMyCloudData() : Promise.resolve();
     p.then(function () {
       data = emptyData(); saveLocal(); resetForm(); refreshAll();
+      if (window.eyeHighlights) window.eyeHighlights.clear();
       msg(withCloud ? "已清除這台裝置和雲端上的全部資料。" : "已清除這台裝置上的全部資料。");
       if (withCloud) setOkStatus();
     }, function (e) { msg("雲端資料刪除失敗，本機資料沒有動：" + (e && e.message ? e.message : e), true); });
@@ -808,6 +816,28 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && user && !busy) syncNow();
   });
+
+  // ---------- 外觀（主題） ----------
+  (function () {
+    var TKEY = "eyeyoga.theme";
+    var radios = document.querySelectorAll('input[name="theme"]');
+    if (!radios.length) return;
+    var cur = "system";
+    try { var t = localStorage.getItem(TKEY); if (t === "light" || t === "dark") cur = t; } catch (e) {}
+    function apply(v) {
+      if (v === "light" || v === "dark") document.documentElement.setAttribute("data-theme", v);
+      else document.documentElement.removeAttribute("data-theme");
+    }
+    radios.forEach(function (r) {
+      r.checked = r.value === cur;
+      r.addEventListener("change", function () {
+        if (!r.checked) return;
+        apply(r.value);
+        try { if (r.value === "system") localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, r.value); } catch (e) {}
+      });
+    });
+    apply(cur);
+  })();
 
   // ---------- 啟動 ----------
   data = load();
