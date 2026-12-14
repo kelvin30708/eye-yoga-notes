@@ -220,7 +220,7 @@
   }
 
   // ---------- 分頁 ----------
-  var TABS = ["today", "vision", "data", "settings"];
+  var TABS = ["today", "vision", "data", "course", "settings"];
   function showTab(name) {
     TABS.forEach(function (t) {
       var on = t === name;
@@ -817,4 +817,12 @@
   refreshAll();
   setStatus("off", "");
   initCloud();
+  // ---------- 課程重點（展開／收合；不依賴登入） ----------
+  (function () {
+    var ds = document.querySelectorAll("#view-course details.kp");
+    var o = $("course-open"), c = $("course-close");
+    if (o) o.addEventListener("click", function () { ds.forEach(function (d) { d.open = true; }); });
+    if (c) c.addEventListener("click", function () { ds.forEach(function (d) { d.open = false; }); });
+  })();
 })();
+

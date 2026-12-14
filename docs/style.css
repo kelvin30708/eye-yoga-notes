@@ -114,3 +114,23 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 button:disabled{opacity:.5;cursor:default}
 
 #token-state{margin:0 0 12px}
+
+/* 課程重點 */
+details.kp{padding:0}
+details.kp>summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding:14px;min-height:44px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.kp>summary::-webkit-details-marker{display:none}
+details.kp>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+details.kp[open]>summary::after{transform:rotate(180deg)}
+details.kp>summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:14px}
+details.kp>*:not(summary){margin-left:14px;margin-right:14px}
+details.kp>*:last-child{margin-bottom:14px}
+details.kp h3{font-size:.98rem;margin:12px 14px 4px}
+details.kp ul,details.kp ol{padding-left:22px;margin-top:4px}
+details.kp li{margin:3px 0}
+.tablewrap{overflow-x:auto}
+.kp-table{border-collapse:collapse;width:100%;font-size:.9rem}
+.kp-table th,.kp-table td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.kp-table th{background:var(--bg)}
+.faq dt{font-weight:700;margin-top:10px}
+.faq dd{margin:2px 0 0}
+@media (max-width:420px){.tabs{gap:4px}.tabs button{font-size:.82rem;padding:10px 2px}}
