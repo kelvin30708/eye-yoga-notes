@@ -134,7 +134,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
     catch (e) { memoryOnly = true; memoryData = data; showStorageWarning(); }
   }
-  // 使用者每次修改資料都走這裡：存本機，並標記「待上傳到 GitHub」
+  // 使用者每次修改資料都走這裡：存本機，登入時排程同步到雲端
   function save() { saveLocal(); markDirty(); }
   function showStorageWarning() {
     var el = document.getElementById("data-msg");
@@ -544,59 +544,21 @@
   });
   window.__eyeImportText = importText; // 供自動測試使用
 
-  $("btn-clear").addEventListener("click", function () {
-    if (confirm("確定要清除全部打卡與視力紀錄嗎？無法復原。" + (getToken() ? "已連線 GitHub，雲端的資料也會一併被清空。" : "") + "建議先匯出備份。")) {
-      data = emptyData(); save(); resetForm(); refreshAll(); msg("已清除全部資料。");
-    }
-  });
-
   function refreshAll() { renderChecklist(); renderSummary(); renderEntries(); renderChart(); }
 
 
-  // ---------- GitHub 同步（Contents API） ----------
-  var SYNC_REPO = "kelvin30708/eye-yoga-data", SYNC_FILE = "data.json";
-  var TOKEN_KEY = "eyeyoga.token.v1", META_KEY = "eyeyoga.sync.v1";
-  // GitHub 登入（GitHub App + Cloudflare Worker）。AUTH_WORKER 設為空字串就會完全停用登入按鈕。
-  var AUTH_WORKER = "https://eye-yoga-auth.kelvin30708.workers.dev";
-  var AUTH_KEY = "eyeyoga.auth.v1", AUTH_STATE_KEY = "eyeyoga.authstate.v1";
-  var DEBOUNCE_MS = 3000, MAX_TRIES = 4;
-  var meta = { sha: null, dirty: false, last: null };
-  var localVersion = 0, busy = false, again = false, timer = null;
-
-  try { var m0 = JSON.parse(localStorage.getItem(META_KEY) || "null"); if (m0 && typeof m0 === "object") meta = { sha: m0.sha || null, dirty: !!m0.dirty, last: m0.last || null }; } catch (e) {}
-  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }
-  // 登入資料：{ access_token, expires_at, refresh_token, refresh_expires_at, login }（只存在這個瀏覽器的 localStorage）
-  function getAuth() {
-    try { var a = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); return a && typeof a.access_token === "string" ? a : null; } catch (e) { return null; }
-  }
-  function setAuth(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) {} }
-  function getPat() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  // 同步用的 token：有 GitHub 登入就用登入的，否則用手動貼的 Token
-  function getToken() { var a = getAuth(); return a ? a.access_token : getPat(); }
-
-  var refreshing = null;
-  function authExpired(a, slackMs) { return !!(a && a.expires_at && Date.now() > a.expires_at - (slackMs || 0)); }
-  // 登入的 access token 快過期時，透過 Worker 換新的；失敗時只有「確定被拒絕」才清除登入
-  function refreshAuth() {
-    var a = getAuth();
-    if (!a || !a.refresh_token) return Promise.resolve(false);
-    if (refreshing) return refreshing;
-    refreshing = fetch(AUTH_WORKER + "/refresh", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: a.refresh_token }) }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (j) {
-        if (res.status === 200 && j.access_token) {
-          var now = Date.now(), n = parseInt(j.expires_in, 10), rn = parseInt(j.refresh_token_expires_in, 10);
-          setAuth({ access_token: j.access_token, expires_at: n ? now + n * 1000 : null,
-            refresh_token: j.refresh_token || a.refresh_token, refresh_expires_at: rn ? now + rn * 1000 : a.refresh_expires_at || null, login: a.login });
-          return true;
-        }
-        if (res.status === 400 || res.status === 401) { setAuth(null); throw new SyncError("GitHub 登入已過期，請重新按「用 GitHub 登入」（401）", 401); }
-        throw new SyncError("登入服務暫時無法使用（" + res.status + "），稍後再試", res.status);
-      });
-    }, function () { throw new SyncError("網路無法連線，恢復連線後會再試", 0); }).then(function (v) { refreshing = null; return v; }, function (e) { refreshing = null; throw e; });
-    return refreshing;
-  }
-  function ensureFresh() { return authExpired(getAuth(), 60000) ? refreshAuth() : Promise.resolve(false); }
+  // ---------- 雲端同步（Supabase + Google 登入） ----------
+  // 架構：localStorage 是主要儲存（離線也能用）；登入後才和 Supabase 同步。
+  // 每個人只能讀寫自己的資料列，由資料庫的 Row Level Security 保證（user_id = auth.uid()）。
+  // 下面的 publishable key 本來就是給瀏覽器用的公開金鑰，放在公開網頁是安全的；絕不放 service_role / secret key。
+  var SUPABASE_URL = "https://ohjeblfjyqxkpbllmcys.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_iwbB5gHzemLpvn5ESfMQ3g_OZ1DEi7r";
+  var CLOUD_KEY = "eyeyoga.cloud.v1";        // { uid, base, last }：上次和雲端對齊時的資料快照
+  var DEBOUNCE_MS = 2000, PAGE = 1000;
+  var sb = null, user = null, busy = false, again = false, timer = null, cloudReady = false;
+  var cloud = { uid: null, base: null, last: null };
+  try { var c0 = JSON.parse(localStorage.getItem(CLOUD_KEY) || "null"); if (c0 && typeof c0 === "object") cloud = { uid: c0.uid || null, base: c0.base || null, last: c0.last || null }; } catch (e) {}
+  function saveCloud() { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); } catch (e) {} }
 
   function canonical(d) {
     var checks = {};
@@ -607,126 +569,138 @@
     return { app: "eye-yoga-tracker", version: 1, checks: checks, entries: entries, deleted: (d.deleted || []).slice().sort() };
   }
   function sameData(a, b) { return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b)); }
-  function payloadOf(d) {
-    var c = canonical(d);
-    return JSON.stringify({ app: c.app, version: c.version, exportedAt: new Date().toISOString(), checks: c.checks, entries: c.entries, deleted: c.deleted }, null, 2) + "\n";
+  function clone(d) { return JSON.parse(JSON.stringify(d)); }
+
+  // 兩份資料的差異 → 要送到雲端的操作
+  function checkPairs(d) {
+    var s = new Set();
+    Object.keys(d.checks).forEach(function (day) { d.checks[day].forEach(function (id) { s.add(day + "|" + id); }); });
+    return s;
   }
-  function encodeB64(str) {
-    var bytes = new TextEncoder().encode(str), bin = "";
-    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
+  function entryKey(e) { return JSON.stringify([e.date, e.r, e.l, e.rx.r, e.rx.l, e.note]); }
+  function diffOps(base, cur) {
+    var b = checkPairs(base), c = checkPairs(cur), ops = { addChecks: [], delChecks: [], upEntries: [], delEntries: [] };
+    c.forEach(function (k) { if (!b.has(k)) ops.addChecks.push(k); });
+    b.forEach(function (k) { if (!c.has(k)) ops.delChecks.push(k); });
+    var bm = {}, cm = {};
+    base.entries.forEach(function (e) { bm[e.id] = e; });
+    cur.entries.forEach(function (e) { cm[e.id] = e; });
+    Object.keys(cm).forEach(function (id) { if (!bm[id] || entryKey(bm[id]) !== entryKey(cm[id])) ops.upEntries.push(cm[id]); });
+    Object.keys(bm).forEach(function (id) { if (!cm[id]) ops.delEntries.push(id); });
+    return ops;
   }
-  function decodeB64(b64) {
-    var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
+  function opsEmpty(o) { return !(o.addChecks.length || o.delChecks.length || o.upEntries.length || o.delEntries.length); }
+  function applyOps(d, o) {
+    var out = clone(d), sets = {};
+    Object.keys(out.checks).forEach(function (k) { sets[k] = new Set(out.checks[k]); });
+    o.addChecks.forEach(function (p) { var i = p.indexOf("|"), day = p.slice(0, i); (sets[day] = sets[day] || new Set()).add(p.slice(i + 1)); });
+    o.delChecks.forEach(function (p) { var i = p.indexOf("|"), day = p.slice(0, i); if (sets[day]) sets[day].delete(p.slice(i + 1)); });
+    out.checks = {};
+    Object.keys(sets).forEach(function (k) { if (sets[k].size) out.checks[k] = Array.from(sets[k]); });
+    var del = new Set(o.delEntries), up = {};
+    o.upEntries.forEach(function (e) { up[e.id] = e; });
+    out.entries = out.entries.filter(function (e) { return !del.has(e.id) && !up[e.id]; });
+    Object.keys(up).forEach(function (id) { out.entries.push(clone(up[id])); });
+    return out;
   }
 
-  function SyncError(msg, status) { this.message = msg; this.status = status; }
-  function explain(status, json) {
-    var m = json && json.message ? String(json.message) : "";
-    var viaLogin = !!getAuth();
-    if (status === 401) return viaLogin ? "GitHub 登入已失效，請重新登入（401）" : "Token 無效、已過期或已被撤銷（401）";
-    if (status === 403) return /rate limit/i.test(m) ? "超過 GitHub API 次數限制，請稍後再試（403）" : viaLogin ? "沒有權限：請確認 GitHub App 已安裝在 eye-yoga-data 並有 Contents 讀寫權限（403）" : "沒有權限：請確認 Token 的 Contents 權限是 Read and write（403）";
-    if (status === 404) return "找不到 " + SYNC_REPO + "/" + SYNC_FILE + "，或" + (viaLogin ? "這個 GitHub App 沒有安裝在這個 repo" : " Token 沒有這個 repo 的權限") + "（404）";
-    return "GitHub 回應 " + status + (m ? "：" + m : "");
+  // 資料列 ↔ 網頁資料
+  function rxCols(rx, side, row) {
+    row[side + "_sph"] = rx.sph !== undefined ? Math.round(rx.sph * 100) / 100 : null;
+    row[side + "_cyl"] = rx.cyl !== undefined ? Math.round(rx.cyl * 100) / 100 : null;
+    row[side + "_axis"] = rx.axis !== undefined ? rx.axis : null;
   }
-  function api(method, body, retried) {
-    return ensureFresh().then(function () {
-      var url = "https://api.github.com/repos/" + SYNC_REPO + "/contents/" + SYNC_FILE;
-      var opt = { method: method, cache: "no-store", headers: {
-        "Authorization": "Bearer " + getToken(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } };
-      if (body) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
-      return fetch(url, opt).then(function (res) {
-        return res.json().catch(function () { return null; }).then(function (json) { return { status: res.status, json: json }; });
-      }, function () { throw new SyncError("網路無法連線，恢復連線後會再試", 0); });
-    }).then(function (r) {
-      // 登入的 token 被 GitHub 回 401：先試著換新的再重送一次
-      if (r.status === 401 && !retried && getAuth() && getAuth().refresh_token) return refreshAuth().then(function () { return api(method, body, true); });
-      return r;
-    });
+  function entryToRow(e) {
+    var row = { user_id: user.id, client_id: e.id, measured_on: e.date,
+      right_va: Math.round(e.r * 1000) / 1000, left_va: Math.round(e.l * 1000) / 1000, note: e.note || "" };
+    rxCols(e.rx.r || {}, "right", row); rxCols(e.rx.l || {}, "left", row);
+    return row;
   }
-  // 讀取雲端：回傳 { sha, data }；檔案不存在時 data 為 null
-  function fetchRemote() {
-    return api("GET").then(function (r) {
-      if (r.status === 200 && r.json && typeof r.json.content === "string") {
-        var parsed;
-        try { parsed = sanitize(JSON.parse(decodeB64(r.json.content))); } catch (e) { parsed = null; }
-        if (!parsed) throw new SyncError("雲端的 data.json 格式無法解析，為避免覆蓋已停止同步", 200);
-        return { sha: r.json.sha, data: parsed };
-      }
-      if (r.status === 404) return { sha: null, data: null };
-      throw new SyncError(explain(r.status, r.json), r.status);
-    });
+  function rowRx(row, side) {
+    return cleanRx({ sph: row[side + "_sph"] === null ? undefined : row[side + "_sph"],
+      cyl: row[side + "_cyl"] === null ? undefined : row[side + "_cyl"], axis: row[side + "_axis"] === null ? undefined : row[side + "_axis"] });
   }
-  function putRemote(sha) {
-    var body = { message: "Update tracker data " + new Date().toISOString(), content: encodeB64(payloadOf(data)) };
-    if (sha) body.sha = sha;
-    return api("PUT", body);
+  function rowToEntry(row) {
+    return cleanEntry({ id: row.client_id, date: row.measured_on, r: row.right_va, l: row.left_va,
+      rx: { r: rowRx(row, "right"), l: rowRx(row, "left") }, note: row.note || "" });
   }
 
-  // 狀態顯示
-  function pad2(n) { return (n < 10 ? "0" : "") + n; }
-  function timeStr(ts) { var d = new Date(ts); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
-  function setStatus(kind, text) {
-    var label = { off: "未連線", syncing: "同步中", ok: "已同步", error: "同步失敗" }[kind];
-    var full = kind === "off" ? "未連線 GitHub，資料只存在這台裝置" : label + (text ? "：" + text : "");
-    var b = $("sync-badge"), s = $("sync-status");
-    b.textContent = kind === "off" ? "僅存本機" : label; b.className = "badge st-" + kind; b.title = full;
-    s.textContent = full; s.className = "msg st-" + kind;
-    $("btn-sync-now").disabled = !getToken() || busy;
-    $("btn-token-forget").disabled = !getPat();
-    var au = getAuth();
-    $("token-state").textContent = au ? "已用 GitHub 登入" + (au.login ? "（" + au.login + "）" : "") + "，登入資料只存在這個瀏覽器的 localStorage。"
-      : getPat() ? "這台裝置已儲存 Token（只存在這個瀏覽器的 localStorage）。" : "這台裝置還沒有登入或 Token。";
-    renderLogin();
-  }
-  function setOkStatus() { setStatus("ok", meta.last ? "最後同步 " + timeStr(meta.last) : ""); }
-
-  function markDirty() {
-    localVersion++; meta.dirty = true; saveMeta();
-    if (getToken()) { setStatus("syncing", "等待上傳變更…"); schedulePush(); }
-  }
-  function schedulePush() { clearTimeout(timer); timer = setTimeout(syncNow, DEBOUNCE_MS); }
-
-  // 完整同步：先讀雲端，需要時合併，必要時上傳；上傳遇到 sha 衝突就重讀、合併、重試
-  function syncNow() {
-    clearTimeout(timer);
-    if (!getToken()) { setStatus("off", ""); return Promise.resolve(); }
-    if (busy) { again = true; return Promise.resolve(); }
-    busy = true; setStatus("syncing", "正在與 GitHub 同步…");
-    var tries = 0;
-    function applyMerged(merged) {
-      if (!sameData(merged, data)) { data = merged; saveLocal(); refreshAll(); }
+  function CloudError(msg) { this.message = msg; }
+  function check(res) {
+    if (res.error) {
+      var m = res.error.message || String(res.error);
+      if (/fetch|network/i.test(m)) throw new CloudError("網路無法連線，恢復連線後會再試");
+      if (res.error.code === "PGRST301" || /jwt/i.test(m)) throw new CloudError("登入已失效，請重新登入");
+      throw new CloudError("雲端回應錯誤：" + m);
     }
-    function cycle(remote) {
-      var v0 = localVersion;
-      if (remote.data) {
-        if (!meta.dirty) {
-          applyMerged(remote.data);                          // 本機沒有未上傳的修改：以雲端為準
-        } else if (remote.sha !== meta.sha) {
-          applyMerged(mergeData(remote.data, data));         // 雲端被別處更新過：合併（本機修改優先）
-        }                                                    // 否則雲端沒人動過：本機修改直接覆蓋（才能正確取消打勾、刪除）
-        if (sameData(data, remote.data)) {
-          meta.sha = remote.sha; if (localVersion === v0) meta.dirty = false; saveMeta(); return Promise.resolve();
-        }
-      }
-      return putRemote(remote.sha).then(function (r) {
-        if (r.status === 200 || r.status === 201) {
-          meta.sha = r.json.content.sha;
-          if (localVersion === v0) meta.dirty = false; else again = true;
-          saveMeta(); return;
-        }
-        if ((r.status === 409 || r.status === 422) && ++tries < MAX_TRIES) {
-          meta.dirty = true; meta.sha = null; saveMeta();    // 強制下一輪走合併
-          return fetchRemote().then(cycle);
-        }
-        if (r.status === 409 || r.status === 422) throw new SyncError("同步衝突，重試 " + MAX_TRIES + " 次仍失敗，請稍後再試", r.status);
-        throw new SyncError(explain(r.status, r.json), r.status);
+    return res.data;
+  }
+  function chunks(arr, n) { var out = []; for (var i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; }
+
+  // 把操作送到雲端（每一步都只會動到自己的資料列；RLS 會擋掉其他人的）
+  function pushOps(o) {
+    var steps = [];
+    chunks(o.addChecks, 500).forEach(function (part) {
+      steps.push(function () {
+        return sb.from("practice_checks").upsert(part.map(function (p) {
+          var i = p.indexOf("|"); return { user_id: user.id, practice_date: p.slice(0, i), item_id: p.slice(i + 1) };
+        }), { onConflict: "user_id,practice_date,item_id", ignoreDuplicates: true }).then(check);
+      });
+    });
+    var byDay = {};
+    o.delChecks.forEach(function (p) { var i = p.indexOf("|"), day = p.slice(0, i); (byDay[day] = byDay[day] || []).push(p.slice(i + 1)); });
+    Object.keys(byDay).forEach(function (day) {
+      steps.push(function () { return sb.from("practice_checks").delete().eq("user_id", user.id).eq("practice_date", day).in("item_id", byDay[day]).then(check); });
+    });
+    chunks(o.upEntries, 200).forEach(function (part) {
+      steps.push(function () { return sb.from("vision_entries").upsert(part.map(entryToRow), { onConflict: "user_id,client_id" }).then(check); });
+    });
+    chunks(o.delEntries, 100).forEach(function (part) {
+      steps.push(function () { return sb.from("vision_entries").delete().eq("user_id", user.id).in("client_id", part).then(check); });
+    });
+    return steps.reduce(function (p, f) { return p.then(f); }, Promise.resolve());
+  }
+  function fetchAll(table, cols, order) {
+    var rows = [];
+    function page(from) {
+      var q = sb.from(table).select(cols);
+      order.forEach(function (c) { q = q.order(c, { ascending: true }); });
+      return q.range(from, from + PAGE - 1).then(check).then(function (part) {
+        rows = rows.concat(part || []);
+        return part && part.length === PAGE ? page(from + PAGE) : rows;
       });
     }
-    return fetchRemote().then(cycle).then(function () {
-      meta.last = Date.now(); saveMeta(); busy = false; setOkStatus();
+    return page(0);
+  }
+  function pullRemote() {
+    return Promise.all([
+      fetchAll("practice_checks", "practice_date,item_id", ["practice_date", "item_id"]),
+      fetchAll("vision_entries", "client_id,measured_on,right_va,left_va,right_sph,right_cyl,right_axis,left_sph,left_cyl,left_axis,note", ["measured_on", "client_id"])
+    ]).then(function (r) {
+      var d = emptyData();
+      r[0].forEach(function (row) { (d.checks[row.practice_date] = d.checks[row.practice_date] || []).push(row.item_id); });
+      r[1].forEach(function (row) { var e = rowToEntry(row); if (e) d.entries.push(e); });
+      return d;
+    });
+  }
+
+  // 同步：本機和「上次對齊的快照」比較出變更 → 上傳 → 讀回雲端全部資料（以雲端為準）→ 疊上同步期間的新修改
+  function syncNow() {
+    clearTimeout(timer);
+    if (!user) { setStatus("off", ""); return Promise.resolve(); }
+    if (busy) { again = true; return Promise.resolve(); }
+    busy = true; setStatus("syncing", "正在同步…");
+    var base = cloud.uid === user.id && cloud.base ? (sanitize(cloud.base) || emptyData()) : emptyData();
+    var snap = clone(data), uid = user.id;
+    return pushOps(diffOps(base, snap)).then(pullRemote).then(function (remote) {
+      if (!user || user.id !== uid) return;                     // 同步途中登出或換帳號：放棄這次結果
+      var later = diffOps(snap, data);                          // 同步期間又有新修改
+      var merged = applyOps(remote, later);
+      merged.deleted = data.deleted.slice();
+      cloud = { uid: uid, base: remote, last: Date.now() }; saveCloud();
+      if (!sameData(merged, data)) { data = merged; saveLocal(); refreshAll(); }
+      if (!opsEmpty(later)) again = true;
+      busy = false; setOkStatus();
     }).catch(function (e) {
       busy = false; setStatus("error", e && e.message ? e.message : String(e));
     }).then(function () {
@@ -735,84 +709,105 @@
   }
   window.__eyeSyncNow = syncNow; // 供自動測試使用
 
-  $("btn-token-save").addEventListener("click", function () {
-    var v = $("token-input").value.trim();
-    if (!v) { setStatus("error", "請先貼上 Token"); return; }
-    try { localStorage.setItem(TOKEN_KEY, v); } catch (e) { setStatus("error", "無法儲存 Token（瀏覽器不允許 localStorage）"); return; }
-    $("token-input").value = "";
-    setAuth(null);                                    // 手動貼 Token 時，改用 Token（登入資料清掉，避免誰優先造成混淆）
-    meta.sha = null; meta.dirty = true; saveMeta();   // 第一次連線：把本機資料和雲端合併
-    syncNow();
-  });
-  $("btn-token-forget").addEventListener("click", function () {
-    if (!confirm("忘記這台裝置上的 Token？本機資料會保留，之後不會再同步，直到重新貼上 Token。")) return;
-    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-    clearTimeout(timer); meta.sha = null; saveMeta();
-    if (getToken()) setStatus("ok", ""); else setStatus("off", "");
-  });
+  function markDirty() { if (user) { setStatus("syncing", "等待上傳變更…"); schedulePush(); } }
+  function schedulePush() { clearTimeout(timer); timer = setTimeout(syncNow, DEBOUNCE_MS); }
 
-  // ---------- 用 GitHub 登入 ----------
-  var loginAvailable = false, loginChecked = false;
-  function renderLogin() {
-    var au = getAuth();
-    $("login-box").hidden = !(loginAvailable || au);   // 登入功能尚未啟用（或查不到）時不顯示按鈕
-    $("btn-login").hidden = !!au;
-    $("btn-logout").hidden = !au;
-    $("login-user").textContent = au ? "已登入" + (au.login ? "：" + au.login : "") : "";
-    if (loginChecked && !loginAvailable && !au) $("pat-details").open = true;   // 登入功能沒啟用時，直接展開手動貼 Token
-  }
-  function randState() {
-    var b = new Uint8Array(24); crypto.getRandomValues(b);
-    return Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
-  }
-  $("btn-login").addEventListener("click", function () {
-    var s = randState();
-    try { localStorage.setItem(AUTH_STATE_KEY, s); } catch (e) { setStatus("error", "無法登入（瀏覽器不允許 localStorage）"); return; }
-    location.href = AUTH_WORKER + "/login?state=" + s;
-  });
-  $("btn-logout").addEventListener("click", function () {
-    if (!confirm("登出 GitHub？本機資料會保留，之後不會再同步，直到重新登入。")) return;
-    setAuth(null); clearTimeout(timer); meta.sha = null; saveMeta();
-    if (getToken()) setStatus("ok", ""); else setStatus("off", "");
-  });
-  function fetchLogin(token) {
-    return fetch("https://api.github.com/user", { headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" } })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.login ? String(j.login) : ""; }, function () { return ""; });
-  }
-  // 從 GitHub 回來：Worker 把登入資料放在網址的 # 後面（不會送到任何伺服器）
-  function handleAuthReturn() {
-    var h = location.hash ? location.hash.replace(/^#/, "") : "";
-    if (!/(^|&)(access_token|error)=/.test(h)) return Promise.resolve(false);
-    var p = new URLSearchParams(h);
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    var expect = ""; try { expect = localStorage.getItem(AUTH_STATE_KEY) || ""; localStorage.removeItem(AUTH_STATE_KEY); } catch (e) {}
-    showTab("settings");
-    if (!expect || p.get("state") !== expect) { setStatus("error", "登入驗證碼不符，請重新按「用 GitHub 登入」"); return Promise.resolve("error"); }
-    if (p.get("error") || !p.get("access_token")) {
-      setStatus("error", p.get("error") === "access_denied" ? "你取消了 GitHub 登入" : "GitHub 登入失敗（" + (p.get("error") || "unknown") + "）");
-      return Promise.resolve("error");
-    }
-    var now = Date.now(), n = parseInt(p.get("expires_in"), 10), rn = parseInt(p.get("refresh_token_expires_in"), 10), tok = p.get("access_token");
-    return fetchLogin(tok).then(function (login) {
-      setAuth({ access_token: tok, expires_at: n ? now + n * 1000 : null, refresh_token: p.get("refresh_token") || "",
-        refresh_expires_at: rn ? now + rn * 1000 : null, login: login });
-      meta.sha = null; meta.dirty = true; saveMeta();    // 第一次登入：把本機資料和雲端合併
-      return true;
+  // 刪除雲端上自己的全部資料（資料庫函式 delete_my_data，只會刪呼叫者自己的資料列）
+  function deleteMyCloudData() {
+    return sb.rpc("delete_my_data").then(check).then(function () {
+      cloud = { uid: user.id, base: emptyData(), last: Date.now() }; saveCloud();
     });
   }
-  // 登入功能是否已啟用：Worker 回報 GitHub App 設定完成才顯示按鈕
-  function checkLoginAvailable() {
-    if (!AUTH_WORKER) return Promise.resolve();
-    return fetch(AUTH_WORKER + "/status", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { loginAvailable = !!(j && j.configured); }, function () { loginAvailable = false; })
-      .then(function () { loginChecked = true; })
-      .then(function () { renderLogin(); });
+
+  // ---------- 狀態顯示 ----------
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function timeStr(ts) { var d = new Date(ts); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function setStatus(kind, text) {
+    var label = { off: "未登入", syncing: "同步中", ok: "已同步", error: "同步失敗" }[kind];
+    var full = kind === "off" ? (text || "還沒登入，資料只存在這台裝置") : label + (text ? "：" + text : "");
+    var b = $("sync-badge"), st = $("sync-status");
+    b.textContent = kind === "off" ? "僅存本機" : label; b.className = "badge st-" + kind; b.title = full;
+    st.textContent = full; st.className = "msg st-" + kind;
+    $("btn-login").hidden = !!user; $("btn-login").disabled = !cloudReady;
+    $("btn-logout").hidden = !user;
+    $("btn-sync-now").hidden = !user; $("btn-sync-now").disabled = busy;
+    $("account-state").textContent = user ? "已登入：" + (user.email || "Google 帳號") : "";
+    $("btn-clear").textContent = user ? "清除全部資料（含雲端）" : "清除全部資料";
   }
+  function setOkStatus() { setStatus("ok", cloud.last ? "最後同步 " + timeStr(cloud.last) : ""); }
+
+  // ---------- 清除資料 ----------
+  $("btn-clear").addEventListener("click", function () {
+    var withCloud = !!user;
+    if (!confirm("確定要清除全部打卡與視力紀錄嗎？無法復原。" + (withCloud ? "你已登入，雲端上你的所有紀錄也會一起刪除。" : "") + "建議先匯出備份。")) return;
+    clearTimeout(timer);
+    var p = withCloud ? deleteMyCloudData() : Promise.resolve();
+    p.then(function () {
+      data = emptyData(); saveLocal(); resetForm(); refreshAll();
+      msg(withCloud ? "已清除這台裝置和雲端上的全部資料。" : "已清除這台裝置上的全部資料。");
+      if (withCloud) setOkStatus();
+    }, function (e) { msg("雲端資料刪除失敗，本機資料沒有動：" + (e && e.message ? e.message : e), true); });
+  });
+
+  // ---------- Google 登入 ----------
+  function redirectUrl() { return location.origin + location.pathname; }
+  $("btn-login").addEventListener("click", function () {
+    if (!sb) return;
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectUrl() } }).then(function (res) {
+      if (res.error) setStatus("error", "無法開始 Google 登入：" + res.error.message);
+    });
+  });
+  $("btn-logout").addEventListener("click", function () {
+    if (!sb || !confirm("登出？之後不會再同步，直到重新登入。")) return;
+    var wipe = confirm("要一併清除這台裝置上的紀錄嗎？\n共用的電腦建議按「確定」；自己的手機或電腦可以按「取消」保留。（雲端上的資料不受影響）");
+    clearTimeout(timer);
+    sb.auth.signOut({ scope: "local" }).then(function () {
+      if (wipe) { data = emptyData(); saveLocal(); cloud = { uid: null, base: null, last: null }; saveCloud(); resetForm(); refreshAll(); }
+    });
+  });
+  // Google／Supabase 登入失敗時，會把錯誤放在網址上帶回來
+  function readAuthError() {
+    var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+    var err = q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+    if (!err) return "";
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    return err.replace(/\+/g, " ");
+  }
+  function onSession(session) {
+    var nu = session && session.user ? session.user : null;
+    if ((nu && nu.id) === (user && user.id)) { setStatus(user ? (busy ? "syncing" : "ok") : "off", user && !busy && cloud.last ? "最後同步 " + timeStr(cloud.last) : ""); return; }
+    user = nu;
+    if (!user) { clearTimeout(timer); setStatus("off", ""); return; }
+    // 這台裝置上次同步的是別的帳號：問要不要把目前本機資料併入新帳號
+    if (cloud.uid && cloud.uid !== user.id && (Object.keys(data.checks).length || data.entries.length)) {
+      if (!confirm("這台裝置上的紀錄原本屬於另一個帳號。要把它們併入目前登入的帳號嗎？\n按「取消」會改成只顯示目前帳號的雲端資料。")) {
+        data = emptyData(); saveLocal(); refreshAll();
+      }
+    }
+    if (cloud.uid !== user.id) { cloud = { uid: user.id, base: null, last: null }; saveCloud(); }
+    syncNow();
+  }
+  function initCloud() {
+    var authErr = readAuthError();
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      setStatus("off", "雲端同步元件載入失敗（可能沒有網路），資料先存在這台裝置");
+      return;
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "eyeyoga.auth.supabase" }
+    });
+    cloudReady = true;
+    setStatus("off", "");
+    if (authErr) { showTab("settings"); setStatus("error", "Google 登入失敗：" + authErr); }
+    // 回呼裡不要直接 await Supabase 的其他呼叫（官方建議），改用 setTimeout 排到下一輪
+    sb.auth.onAuthStateChange(function (event, session) { setTimeout(function () { onSession(session); }, 0); });
+  }
+
   $("btn-sync-now").addEventListener("click", function () { syncNow(); });
   $("sync-badge").addEventListener("click", function () { showTab("settings"); });
-  window.addEventListener("online", function () { if (getToken() && meta.dirty) syncNow(); });
+  window.addEventListener("online", function () { if (user) syncNow(); });
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && getToken() && !meta.dirty && !busy) syncNow();
+    if (document.visibilityState === "visible" && user && !busy) syncNow();
   });
 
   // ---------- 啟動 ----------
@@ -821,8 +816,5 @@
   $("f-date").value = today();
   refreshAll();
   setStatus("off", "");
-  handleAuthReturn().then(function (res) {
-    if (getToken()) { setStatus("syncing", "正在與 GitHub 同步…"); syncNow(); } else if (res !== "error") setStatus("off", "");
-  });
-  checkLoginAvailable();
+  initCloud();
 })();

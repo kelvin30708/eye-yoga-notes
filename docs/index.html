@@ -134,7 +134,7 @@
 <section id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
   <div class="card">
     <h2>資料備份</h2>
-    <p>資料會存在這個瀏覽器的 localStorage；若在「設定」連線了 GitHub，也會同步到你的私人 repo。想另外留一份檔案備份、或手動在裝置間搬資料時，可以匯出／匯入 JSON。</p>
+    <p>資料會存在這個瀏覽器的 localStorage；如果在「設定」用 Google 登入，也會同步到雲端，只有你自己看得到。想另外留一份檔案備份、或手動在裝置間搬資料時，可以匯出／匯入 JSON。</p>
     <div class="btns">
       <button class="primary" id="btn-export">匯出 JSON</button>
       <button id="btn-import">匯入 JSON</button>
@@ -145,60 +145,42 @@
   </div>
   <div class="card">
     <h2>清除資料</h2>
-    <p class="muted">刪除這個瀏覽器裡的所有打卡與視力紀錄，無法復原。</p>
+    <p class="muted">刪除這個瀏覽器裡的所有打卡與視力紀錄；如果已經登入，雲端上你的紀錄也會一起刪除。無法復原。</p>
     <button class="danger" id="btn-clear">清除全部資料</button>
   </div>
   <p class="muted small foot">內容依照 <a href="https://github.com/kelvin30708/eye-yoga-notes/blob/main/%E6%AF%8F%E6%97%A5%E7%B7%B4%E7%BF%92.md">每日練習.md</a> 整理，只記錄老師教的做法，不代表任何效果。視力與度數請以眼科或驗光檢查為準。</p>
 </section>
-<!-- 設定 / GitHub 同步 -->
+<!-- 設定 / 登入與雲端同步 -->
 <section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
   <div class="card">
-    <h2>GitHub 同步</h2>
-    <p>把打卡與視力紀錄同步到你自己的私人 GitHub repo <code>kelvin30708/eye-yoga-data</code>（檔案 <code>data.json</code>）。這個網頁是公開的，但你的資料只會存在私人 repo 和你的裝置裡。</p>
-    <div id="sync-status" class="msg st-off" role="status" aria-live="polite">未連線 GitHub，資料只存在這台裝置</div>
-    <p id="token-state" class="muted small"></p>
-
-    <div id="login-box" hidden>
-      <div class="btns">
-        <button class="primary" id="btn-login" type="button">用 GitHub 登入</button>
-        <button class="danger" id="btn-logout" type="button" hidden>登出</button>
-      </div>
-      <p id="login-user" class="muted small"></p>
-      <p class="muted small">登入後不用再貼 Token，每台裝置登入一次就好。登入只授權這個網頁讀寫 <code>eye-yoga-data</code> 這一個 repo。</p>
-    </div>
+    <h2>登入與雲端同步</h2>
+    <p>用 Google 帳號登入後，打卡與視力紀錄會同步到雲端，換手機或電腦登入同一個帳號就能接著用。不登入也可以照常使用，資料只存在這台裝置。</p>
+    <div id="sync-status" class="msg st-off" role="status" aria-live="polite">還沒登入，資料只存在這台裝置</div>
+    <p id="account-state" class="muted small"></p>
     <div class="btns">
-      <button id="btn-sync-now" type="button">立即同步</button>
+      <button class="primary" id="btn-login" type="button">用 Google 登入</button>
+      <button id="btn-sync-now" type="button" hidden>立即同步</button>
+      <button class="danger" id="btn-logout" type="button" hidden>登出</button>
     </div>
-    <details id="pat-details" style="margin-top:12px">
-    <summary>進階：手動貼權杖</summary>
-    <label class="field" style="margin-top:10px">貼上 Token
-      <input type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-    </label>
-    <div class="btns">
-      <button class="primary" id="btn-token-save" type="button">儲存 Token 並同步</button>
-      <button class="danger" id="btn-token-forget" type="button">忘記 Token</button>
-    </div>
-    </details>
-    <p class="muted small">沒有登入或 Token 時，頁面照常運作，資料只存在這台裝置的 localStorage。Token 只存在這個瀏覽器，不會寫進網頁或任何 repo；每台裝置各貼一次。有網路時會自動同步；沒網路時先存在本機，恢復後再上傳。</p>
+    <p class="muted small">沒網路時會先存在這台裝置，恢復連線後自動上傳。第一次登入時，這台裝置上已有的紀錄會併入你的帳號。</p>
   </div>
 
-  <div class="card">
-    <h2>怎麼建立 Token</h2>
-    <ol class="steps">
-      <li>在電腦或手機瀏覽器登入 GitHub，點右上角頭像 → <b>Settings</b>。</li>
-      <li>左側選單拉到最下面，點 <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b>。</li>
-      <li>點 <b>Generate new token</b>，名稱隨意填（例如 eye-yoga），Expiration 選你想要的期限。</li>
-      <li><b>Repository access</b> 選 <b>Only select repositories</b>，只勾選 <b>eye-yoga-data</b>。</li>
-      <li><b>Permissions → Repository permissions → Contents</b> 設為 <b>Read and write</b>（Metadata 會自動是 Read-only，不用動）。</li>
-      <li>按 <b>Generate token</b>，複製以 <code>github_pat_</code> 開頭的 Token（只會顯示一次），貼到上面的欄位，按「儲存 Token 並同步」。</li>
-    </ol>
-    <p class="muted small">Token 過期或被撤銷時，上方會顯示「同步失敗」，重新建立一個再貼上即可。不要把 Token 傳給別人。</p>
+  <div class="card" id="privacy">
+    <h2>隱私說明</h2>
+    <ul class="steps">
+      <li><b>存了什麼：</b>你勾選的練習項目和日期、你填的裸視視力、眼鏡度數和備註，以及登入用的 Google 帳號 Email 和名稱（只用來辨認是你）。</li>
+      <li><b>存在哪裡：</b>這台裝置的瀏覽器；登入後另外存一份在 Supabase 雲端資料庫（日本東京機房）。</li>
+      <li><b>誰看得到：</b>只有你自己。資料庫設定成每個人只能讀寫自己的紀錄，其他同學看不到你的資料，你也看不到別人的。網站管理者（Kelvin）在資料庫後台技術上看得到，但不會查看，也不會拿去做其他用途或分享給別人。</li>
+      <li><b>怎麼刪除：</b>到「備份」分頁按「清除全部資料」。登入時會一併刪除雲端上你的所有紀錄，無法復原，建議先匯出備份。如果想連登入帳號一起刪除，請直接跟 Kelvin 說。</li>
+    </ul>
   </div>
 </section>
 </main>
 
 <footer class="muted small foot" style="max-width:640px;margin:0 auto;text-align:center"><a href="privacy.html">Privacy Policy</a></footer>
 
+<!-- supabase-js（固定版本＋完整性檢查）；載入失敗時頁面照常運作，只是不能登入同步 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
 </html>
