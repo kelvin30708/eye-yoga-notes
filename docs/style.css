@@ -191,11 +191,7 @@ details.kp li{margin:3px 0}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.7}
 h1,h2,details.kp>summary{font-family:var(--serif)}
 h1{font-size:1.625rem;font-weight:600;letter-spacing:.14em}
-h1::after{ /* 朱印：小小的方形印章，唯一的紅色裝飾 */
-  content:"目";display:inline-block;margin-left:8px;vertical-align:.2em;
-  width:1.15em;height:1.15em;line-height:1.05em;text-align:center;
-  font-family:var(--serif);font-size:.62em;letter-spacing:0;font-weight:600;
-  color:var(--seal);border:1.5px solid var(--seal);border-radius:3px;opacity:.9}
+/* r14：移除 h1 旁的「目」朱印 */
 .sub{font-size:.85rem;letter-spacing:.08em}
 h2{font-size:1.125rem;font-weight:600;letter-spacing:.04em;margin:0 0 12px}
 .muted{color:var(--muted)} .small{font-size:.82rem}
