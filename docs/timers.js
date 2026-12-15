@@ -61,6 +61,10 @@
     for (var i = 0; i < (times || 1); i++) strike(c, bus, t + i * 1.2, i ? 0.8 : 1);
   }
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  // r5：震動節奏跟引磬同步（單聲 / 全程結束敲兩聲 / 段落提示）。iOS Safari 不支援 Vibration API，所以一定要有畫面提示。
+  var VIB = { done: [180, 90, 180], doneSeq: [180, 90, 180, 750, 180, 90, 180], seg: [90] };
+  function bell(s, fin) { document.dispatchEvent(new CustomEvent("eytimer:bell", { detail: { key: s.key, final: fin, seq: !!s.seq, seg: s.fired } })); }
+  function pulse() { document.dispatchEvent(new Event("eytimer:tick")); }
 
   // 離線渲染一次，回傳峰值／各秒 RMS，方便檢查不爆音、衰減約 5 秒
   function test() {
@@ -132,12 +136,13 @@
       if (n > s.fired) {
         var fin = n >= b.length;
         s.fired = n; changed = true;
-        if (fin) { s.status = "done"; s.base = totalMs(s); ring(s.seq ? 2 : 1); buzz([200, 100, 200, 100, 400]); }
-        else { ring(1); buzz(200); }
+        if (fin) { s.status = "done"; s.base = totalMs(s); ring(s.seq ? 2 : 1); buzz(s.seq ? VIB.doneSeq : VIB.done); bell(s, true); }
+        else { ring(1); buzz(VIB.seg); bell(s, false); }
       }
     });
     Object.keys(reg).forEach(function (k) { reg[k].els = reg[k].els.filter(function (e) { return e.isConnected; }); paint(reg[k]); });
     if (changed) { persist(); ensureTicker(); }
+    pulse();
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { tick(); syncWake(); } });
 
@@ -150,7 +155,7 @@
     else if (what === "reset") { s.status = "idle"; s.base = 0; s.fired = 0; }
     else if (what === "minus") { s.cur = Math.max(s.lo, s.cur - stepOf(s)); }
     else if (what === "plus") { s.cur = Math.min(s.hi, s.cur + stepOf(s)); }
-    persist(); paint(s); ensureTicker();
+    persist(); paint(s); ensureTicker(); pulse();
   }
 
   function paint(s) {
@@ -158,18 +163,26 @@
       var q = function (c) { return box.querySelector("." + c); };
       var total = totalMs(s) / 1000, el = elapsed(s) / 1000, rem = total - el;
       box.dataset.status = s.status;
-      q("tm-go").textContent = "▶ " + fmt(s.cur) + (s.seq ? "" : "");
+      q("tm-go").textContent = fmt(s.cur); q("tm-go").setAttribute("aria-label", "開始倒數 " + fmt(s.cur));   /* 圖示由 CSS 畫，不用 ▶ 文字（iOS 會變成 emoji） */
       var st = stepOf(s), lab = st === 30 ? "30秒" : "1分";
-      q("tm-minus").textContent = "−" + lab; q("tm-plus").textContent = "+" + lab;
+      q("tm-minus").textContent = "−"; q("tm-plus").textContent = "+";
+      q("tm-minus").setAttribute("aria-label", "減少" + lab); q("tm-plus").setAttribute("aria-label", "增加" + lab);
+      box.style.setProperty("--p", s.status === "done" ? 100 : Math.min(100, Math.max(0, total ? el / total * 100 : 0)).toFixed(1));
       q("tm-minus").disabled = s.cur <= s.lo; q("tm-plus").disabled = s.cur >= s.hi;
       q("tm-time").textContent = s.status === "done" ? "時間到" : fmt(rem);
-      q("tm-pause").textContent = s.status === "paused" ? "繼續" : "暫停";
+      q("tm-pause").setAttribute("aria-label", s.status === "paused" ? "繼續" : "暫停");
       var sg = q("tm-seg");
       if (s.seq && (s.status === "running" || s.status === "paused")) {
         var b = bounds(s), i = 0; while (i < b.length - 1 && b[i] / 1000 <= el) i++;
         var segRem = b[i] / 1000 - el;
         sg.textContent = "第 " + (i + 1) + "／" + b.length + " 段・" + s.seq[i][1] + "・本段剩 " + fmt(segRem);
-      } else sg.textContent = "";
+        box.dataset.seg = i;
+        var beads = box.querySelectorAll(".tm-steps i");
+        for (var k = 0; k < beads.length; k++) {
+          beads[k].className = k < i ? "on" : k === i ? "cur" : "";
+          if (k === i) beads[k].style.setProperty("--sp", Math.min(1, Math.max(0, 1 - segRem / s.seq[i][0])).toFixed(3));
+        }
+      } else { sg.textContent = ""; delete box.dataset.seg; }
     });
   }
 
@@ -181,9 +194,17 @@
     box.dataset.range = range ? "1" : "0";
     var minus = mk("button", "tm-adj tm-minus", "", "減少時間"), go = mk("button", "tm-go", "", "開始倒數"), plus = mk("button", "tm-adj tm-plus", "", "增加時間");
     var time = mk("span", "tm-time"); time.setAttribute("role", "timer");
-    var pause = mk("button", "tm-pause", "暫停"), reset = mk("button", "tm-reset", "重設", "重設計時");
+    var pause = mk("button", "tm-pause", "", "暫停"), reset = mk("button", "tm-reset", "", "重設計時");
     var seg = mk("span", "tm-seg"); seg.setAttribute("aria-live", "off");
-    [minus, go, plus, time, pause, reset, seg].forEach(function (e) { box.appendChild(e); });
+    box.dataset.key = spec.key; if (spec.seq) box.dataset.seq = "1";
+    var list = [minus, go, plus, pause, time, reset];
+    if (spec.seq) {                                         // r5：全程計時的「念珠」進度條（各段寬度 ∝ 秒數）
+      var beads = mk("span", "tm-steps"); beads.setAttribute("aria-hidden", "true");
+      spec.seq.forEach(function (x) { var i = document.createElement("i"); i.style.flexGrow = x[0]; beads.appendChild(i); });
+      list.push(beads);
+    }
+    list.push(seg);
+    list.forEach(function (e) { box.appendChild(e); });
     minus.addEventListener("click", function () { act(s, "minus"); });
     plus.addEventListener("click", function () { act(s, "plus"); });
     go.addEventListener("click", function () { act(s, "go"); });
@@ -193,17 +214,32 @@
     return box;
   }
 
-  function mountBar(host) {
+  function mountBar(host) {   // r5：🔔 圖示按鈕＋小浮層（試聽、靜音）
     host.textContent = "";
+    var btn = mk("button", "bell-btn", "", "引磬設定"); btn.setAttribute("aria-haspopup", "dialog"); btn.setAttribute("aria-expanded", "false"); btn.dataset.muted = muted ? "1" : "0";
+    var pop = document.createElement("div"); pop.className = "bell-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "引磬");
     var b = mk("button", "bell-test", "🔔 試聽引磬");
     var lab = document.createElement("label"); lab.className = "bell-mute";
     var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = muted;
     lab.appendChild(cb); lab.appendChild(document.createTextNode(" 靜音（只用震動與畫面提示）"));
+    function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    btn.addEventListener("click", function () { var open = pop.hidden; pop.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); });
+    document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !host.contains(e.target)) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pop.hidden) { close(); btn.focus(); } });
     b.addEventListener("click", function () { unlock(); var was = muted; muted = false; ring(1); muted = was; });
-    cb.addEventListener("change", function () { muted = cb.checked; try { localStorage.setItem(MUTE, muted ? "off" : "on"); } catch (e) {} });
-    host.appendChild(b); host.appendChild(lab);
+    cb.addEventListener("change", function () { muted = cb.checked; btn.dataset.muted = muted ? "1" : "0"; try { localStorage.setItem(MUTE, muted ? "off" : "on"); } catch (e) {} });
+    pop.appendChild(b); pop.appendChild(lab); host.appendChild(btn); host.appendChild(pop);
   }
 
-  window.EYTimer = { make: make, mountBar: mountBar, test: test, _reg: reg };
+  // r5：給吊靠列（dock）用的快照
+  function snapshot() {
+    return Object.keys(reg).map(function (k) { return reg[k]; }).filter(function (s) { return s.status !== "idle"; }).map(function (s) {
+      var total = totalMs(s) / 1000, el = elapsed(s) / 1000, b = bounds(s), i = 0; while (i < b.length - 1 && b[i] / 1000 <= el) i++;
+      var node = s.els.filter(function (e) { return e.isConnected; })[0] || null;
+      return { key: s.key, status: s.status, remain: Math.max(0, total - el), pct: total ? Math.min(100, el / total * 100) : 0, segName: s.seq ? s.seq[i][1] : "", el: node };
+    });
+  }
+
+  window.EYTimer = { make: make, mountBar: mountBar, test: test, snapshot: snapshot, fmt: fmt, _reg: reg };
   var host = document.getElementById("bellbar"); if (host) mountBar(host);
 })();

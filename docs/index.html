@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="style.css?v=r4">
 <link rel="stylesheet" href="zen-r3.css?v=r4">
 <link rel="stylesheet" href="routine-r4.css?v=r4">
+<link rel="stylesheet" href="routine-r5.css?v=r5">
 </head>
 <body>
 <header class="top">
@@ -62,7 +63,7 @@
 
   <div class="warn" role="note">開車時不做任何練習，也不要看太陽。</div>
 
-  <div id="bellbar" class="bellbar"></div>
+  <div class="rtool"><button type="button" id="expand-all" class="xall" aria-pressed="false">全部展開</button><div id="bellbar" class="bellbar"></div></div>
 
   <div id="checklist"></div>
 
@@ -512,6 +513,8 @@
   <button type="button" id="hl-remove">移除</button>
 </div>
 
+<div id="dock" class="dock" role="region" aria-label="進行中的計時" hidden><div class="dock-in"></div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <footer class="muted small foot" style="max-width:640px;margin:0 auto;text-align:center"><a href="privacy.html">隱私權說明</a></footer>
 
 <!-- supabase-js（固定版本＋完整性檢查）；載入失敗時頁面照常運作，只是不能登入同步 -->
@@ -520,5 +523,6 @@
 <script src="app.js?v=r4"></script>
 <script src="highlights.js?v=r4"></script>
 <script src="eyeyoga-r3.js?v=r4"></script>
+<script src="routine-r5.js?v=r5"></script>
 </body>
 </html>

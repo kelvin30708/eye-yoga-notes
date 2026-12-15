@@ -1,0 +1,237 @@
+/* routine-r5.css — 放在 routine-r4.css 之後。今日打卡：區段收合、精簡計時器、進行中吊靠列（dock）、引磬提示。
+   依賴：zen-r3.css 的 token（--card --text --muted --line --line-strong --accent --accent-ink --seal --sakura* --matcha* --serif --sans）。
+   新增 token 全部在這個檔案最上面，淺色與深色各一組（深色要寫兩次：系統深色 ＋ [data-theme=dark]，跟 zen-r3.css 同一個慣例）。 */
+
+/* ---------- tokens ---------- */
+:root{
+  --am-bg:#F7E6E3; --am-ink:#8A3E4A; --am-line:#E9C9C6;      /* 早：桜 */
+  --pm-bg:#E6EDDB; --pm-ink:#3F5A4A; --pm-line:#C9D6B8;      /* 午：抹茶 */
+  --nt-bg:#E7E6F3; --nt-ink:#48467A; --nt-line:#CFCDE6;      /* 晚：藍紫（藤・ふじ） */
+  --pill-bg:#E6EDDB; --pill-ink:#3F5A4A; --pill-line:#7A9070; --track:#D5DDC6;
+  --bell-glow:rgba(244,184,96,.34); --bell-edge:rgba(166,64,47,.45);
+  --dock-shadow:0 10px 24px -12px rgba(43,39,35,.35);
+  --check-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 6.6 11.6 12.8 4.6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --play-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M2.6 1.8 10 7 2.6 12.2Z' fill='%23000' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --reset-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8a4.6 4.6 0 1 0 1.5-3.4M3 2.6v3h3' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --am-bg:#3C2D4A; --am-ink:#F5C2D3; --am-line:#5C4670;
+  --pm-bg:#223C3A; --pm-ink:#BDE3C6; --pm-line:#3B6355;
+  --nt-bg:#3B3977; --nt-ink:#DAD6FF; --nt-line:#5A58A0;
+  --pill-bg:#2C3B68; --pill-ink:#F4B860; --pill-line:#A8864F; --track:#3E5088;
+  --bell-glow:rgba(244,184,96,.16); --bell-edge:rgba(244,184,96,.6);
+  --dock-shadow:0 12px 28px -10px rgba(3,6,16,.8);
+}}
+:root[data-theme="dark"]{
+  --am-bg:#3C2D4A; --am-ink:#F5C2D3; --am-line:#5C4670;
+  --pm-bg:#223C3A; --pm-ink:#BDE3C6; --pm-line:#3B6355;
+  --nt-bg:#3B3977; --nt-ink:#DAD6FF; --nt-line:#5A58A0;
+  --pill-bg:#2C3B68; --pill-ink:#F4B860; --pill-line:#A8864F; --track:#3E5088;
+  --bell-glow:rgba(244,184,96,.16); --bell-edge:rgba(244,184,96,.6);
+  --dock-shadow:0 12px 28px -10px rgba(3,6,16,.8);
+}
+
+/* ---------- 區段（早／午／晚）：每個時段一個吉祥物變體＋一個色 ---------- */
+.group[data-g="morning"]{--tint:var(--am-bg);--tint-ink:var(--am-ink);--tint-line:var(--am-line);--ill:url(img/ill/mascot-morning.svg)}
+.group[data-g="noon"]{--tint:var(--pm-bg);--tint-ink:var(--pm-ink);--tint-line:var(--pm-line);--ill:url(img/ill/mascot-noon.svg)}
+.group[data-g="night"]{--tint:var(--nt-bg);--tint-ink:var(--nt-ink);--tint-line:var(--nt-line);--ill:url(img/ill/mascot-night.svg)}
+.card.group[data-g]{padding:10px;scroll-margin-top:calc(var(--tabs-h,64px) + 8px)}
+.group[data-g] h2{background:none;padding:0;margin:0;border-radius:0;display:block}
+.group[data-g] h2::before{display:none}                       /* r4 的 h2::before 吉祥物改畫在按鈕上 */
+.gh{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:0 10px;width:100%;min-height:60px;
+  padding:8px 14px 8px 10px;border-radius:24px;border:1px solid var(--tint-line);background:var(--tint);color:var(--tint-ink);
+  font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gh:focus-visible,.sh:focus-visible,.fold>summary:focus-visible,.tm button:focus-visible,.chip:focus-visible,.bell-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gh-mi{width:40px;height:40px;background:var(--accent);-webkit-mask:var(--ill) center/contain no-repeat;mask:var(--ill) center/contain no-repeat;transform-origin:50% 90%}
+.gh-t{display:block;font-family:var(--serif);font-weight:600;-webkit-text-stroke:0;font-size:1.12rem;letter-spacing:.04em;line-height:1.35}
+.gh-g{display:block;margin-top:1px;font-family:var(--sans);font-weight:400;-webkit-text-stroke:0;font-size:.78rem;line-height:1.45;color:var(--tint-ink)}
+.gh-pg{font-weight:400;-webkit-text-stroke:0;display:flex;align-items:center;gap:6px;font-family:var(--sans);font-size:.84rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ring{--p:0;position:relative;display:inline-block;width:28px;height:28px;border-radius:50%;
+  background:conic-gradient(var(--tint-ink) calc(var(--p)*1%),color-mix(in srgb,var(--tint-ink) 22%,transparent) 0);
+  -webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.group[data-done="1"] .gh-pg .ring{-webkit-mask:none;mask:none;background:var(--tint-ink)}
+.group[data-done="1"] .gh-pg .ring::after{content:"";position:absolute;inset:6px;background:var(--tint);-webkit-mask:var(--check-ico) center/contain no-repeat;mask:var(--check-ico) center/contain no-repeat}
+.chev{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .25s;opacity:.85}
+[aria-expanded="true"]>.chev,.gh[aria-expanded="true"] .chev{transform:rotate(225deg) translate(-2px,0)}
+
+/* 收合動畫：grid 0fr → 1fr（不用量高度）。收合後 visibility:hidden，鍵盤不會跳進去。 */
+.gbody,.sub-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease,visibility 0s}
+.gbody-in,.sub-in{min-height:0;overflow:hidden}
+.gbody-in{padding:6px 10px 2px;margin:0 -10px}
+.group[data-open="0"] .gbody,.sub[data-open="0"] .sub-body{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility 0s .28s}
+.group[data-open="0"] .gh+*{display:none}
+.group[data-open="0"]{padding-block:8px}
+.group[data-open="0"] .gh{min-height:56px}
+
+/* 小節標題（可收合；做完自動收） */
+.group h3{margin:0;font-size:1rem}
+.group h3::before{display:none}
+.sub{margin-top:4px}
+.sh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 6px;border:0;border-radius:12px;background:none;cursor:pointer;
+  font-family:var(--sans);font-size:.98rem;color:var(--tint-ink);text-align:left;-webkit-text-stroke:.35px currentColor}
+.sh .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tint-ink);opacity:.6}
+.sh-t{flex:1;min-width:0}
+.sh-c{margin-left:auto;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;-webkit-text-stroke:0;display:inline-flex;align-items:center;gap:4px}
+.sub[data-done="1"] .sh-t{color:var(--muted)}
+.sub[data-done="1"] .sh-c::before{content:"";width:14px;height:14px;background:var(--tint-ink);-webkit-mask:var(--check-ico) center/contain no-repeat;mask:var(--check-ico) center/contain no-repeat}
+.sub.nosub{margin-top:0}
+.nw{white-space:nowrap}
+
+/* ---------- 列：核取方塊 ＋ 計時器同一行 ---------- */
+.group .row{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;border-top:1px solid var(--line);scroll-margin-top:calc(var(--tabs-h,64px) + 14px);scroll-margin-bottom:96px}
+.group .row:first-child,.sub-in>.row:first-child{border-top:0}
+.group .row>.item{flex:1 1 12em;min-width:0;min-height:48px;padding:8px 2px;align-items:center;border-top:0}
+.item input{flex:none;margin:0}                                   /* 26px 圓形；整個 label 都是點擊範圍（≥48px 高） */
+.rbody{display:contents;margin:0}
+.rbody>.tms{order:1;flex:0 0 auto;margin:0 0 0 auto;display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.rbody>.tms:has(.tm+.tm),.rbody>.tms:has(.tm-seg:not(:empty)){flex:1 1 calc(100% - 44px);margin-left:44px;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:6px}
+.rbody>.note,.rbody>.fold,.row>.kids{order:2}
+.rbody>.note{flex:1 1 calc(100% - 44px);margin:-2px 0 8px 44px;font-size:.84rem;line-height:1.6}
+.rbody>.note.hint{font-size:.78rem;margin-top:-6px}
+.row>.kids{flex:1 1 100%;margin:0 0 6px 14px}
+.kids .row{border-top:1px dashed var(--line)} .kids .row:first-child{border-top:0}
+
+/* 「步驟 ▾」 */
+.rbody>.fold{flex:1 1 calc(100% - 44px);margin:-2px 0 8px 44px}
+.fold>summary{position:relative;list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px dashed var(--line-strong);border-radius:999px;
+  font-size:.82rem;color:var(--muted);cursor:pointer;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"";position:absolute;inset:-6px -4px}          /* 點擊範圍補到 44px */
+.fold>summary::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.fold[open]>summary::after{transform:rotate(225deg) translate(-2px,0)}
+.fold-in{padding:8px 2px 0}
+.fold-in .note{margin:0}
+ol.stp{margin:0;padding-left:1.5em;font-size:.86rem;line-height:1.65;color:var(--muted)}
+ol.stp li{padding-left:.15em;margin:2px 0} ol.stp li::marker{color:var(--tint-ink);font-variant-numeric:tabular-nums}
+/* 全身暖身的四個分段：不再是大卡片，是細分隔線的清單；全程進行時，目前這段淡淡亮起 */
+.rsteps{margin:0;padding:0}
+.rsteps .step{margin:0;padding:6px 6px;background:none;border-radius:10px;border-top:1px dashed var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}
+.rsteps .step:first-child{border-top:0}
+.rsteps .st{font-size:.9rem;flex:none}
+.rsteps .step .note{grid-column:1/-1;margin:0 0 2px;font-size:.8rem}
+.rsteps .step .tms{margin:0}
+.row:has(.tm[data-seq][data-seg="0"]) .step:nth-child(1),.row:has(.tm[data-seq][data-seg="1"]) .step:nth-child(2),.row:has(.tm[data-seq][data-seg="2"]) .step:nth-child(3),
+.row:has(.tm[data-seq][data-seg="3"]) .step:nth-child(4),.row:has(.tm[data-seq][data-seg="4"]) .step:nth-child(4),.row:has(.tm[data-seq][data-seg="5"]) .step:nth-child(4),.row:has(.tm[data-seq][data-seg="6"]) .step:nth-child(4){background:var(--pill-bg)}
+
+/* ---------- 計時器 ---------- */
+.tm{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:0;margin:0;padding:0;min-height:38px;border:1px solid var(--pill-line);border-radius:999px;background:var(--pill-bg);color:var(--pill-ink);position:relative}
+.tm button{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:0;height:34px;padding:0;margin:0;border:0;background:none;color:inherit;font-family:var(--sans);font-size:.9rem;line-height:1;border-radius:999px;cursor:pointer}
+.tm button::after{content:"";position:absolute;inset:-6px -2px}               /* 看得見 34px、點得到 46px */
+.tm>*{flex:none}
+.tm-l{font-size:.8rem;color:var(--muted);padding:0 4px 0 10px;white-space:nowrap}
+.tm .tm-go{background:none;color:inherit;border:0;padding:0 12px 0 10px;min-width:0;font-variant-numeric:tabular-nums;font-size:.95rem;letter-spacing:.02em}
+.tm-go::before{content:"";width:10px;height:12px;margin-right:6px;background:currentColor;-webkit-mask:var(--play-ico) center/contain no-repeat;mask:var(--play-ico) center/contain no-repeat}
+.tm .tm-adj{width:32px;padding:0;color:var(--muted);font-size:1.15rem;background:none;border:0;min-width:0}
+.tm[data-range="1"] .tm-go{padding:0 4px 0 2px}
+.tm .tm-pause,.tm .tm-reset{border:0}
+.tm[data-range="1"]{padding:0 2px}
+.tm-go:active,.tm-adj:active,.tm-reset:active{background:color-mix(in srgb,var(--pill-ink) 14%,transparent)}
+.tm button:disabled{opacity:.35}
+/* 進行中：圓形進度環＝暫停鍵；mm:ss；重設（圖示） */
+.tm[data-status="running"],.tm[data-status="paused"],.tm[data-status="done"]{padding:0 4px 0 2px;border-color:var(--accent);background:var(--pill-bg);gap:2px}
+.tm .tm-pause{width:36px;height:36px;color:var(--accent);border-radius:50%!important;
+  background:linear-gradient(90deg,var(--accent) 0 36%,transparent 36% 64%,var(--accent) 64%) center/10px 12px no-repeat,
+             radial-gradient(circle,var(--pill-bg) 0 13.5px,transparent 14px),
+             conic-gradient(var(--accent) calc(var(--p,0)*1%),var(--track) 0)!important}
+.tm[data-status="paused"] .tm-pause{background:radial-gradient(circle,var(--pill-bg) 0 13.5px,transparent 14px),conic-gradient(var(--muted) calc(var(--p,0)*1%),var(--track) 0)!important}
+.tm[data-status="paused"] .tm-pause::before{content:"";position:absolute;inset:11px 10px 11px 13px;background:var(--accent);-webkit-mask:var(--play-ico) center/contain no-repeat;mask:var(--play-ico) center/contain no-repeat}
+.tm-pause:focus-visible{outline-offset:1px}
+.tm-time{min-width:3.4em;padding:0 4px;text-align:center;font-family:var(--sans);font-size:1.05rem;letter-spacing:.02em;color:var(--accent);font-variant-numeric:tabular-nums}
+.tm[data-status="paused"] .tm-time{opacity:.65}
+.tm-reset{width:30px;color:var(--muted)}
+.tm-reset::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:var(--reset-ico) center/contain no-repeat;mask:var(--reset-ico) center/contain no-repeat}
+.tm[data-status="done"]{border-color:var(--seal);padding-left:12px}
+.tm[data-status="done"] .tm-time{color:var(--seal);font-size:.95rem;min-width:0}
+.tm[data-status="idle"] .tm-pause,.tm[data-status="idle"] .tm-time,.tm[data-status="idle"] .tm-reset,.tm[data-status="idle"] .tm-steps,.tm[data-status="idle"] .tm-seg{display:none}
+.tm:not([data-status="idle"]) .tm-go,.tm:not([data-status="idle"]) .tm-adj{display:none}
+.tm:not([data-range="1"]) .tm-adj{display:none}
+/* 有標籤的計時器（操作／洗衣機運轉／馬桶靜置）：整條膠囊，標籤在左、控制在右；閒置與進行中長得一樣，只有右邊的控制不同 */
+.tms:has(.tm+.tm) .tm{width:100%;justify-content:flex-end;padding:0 4px 0 14px}
+.tms:has(.tm+.tm) .tm-l{margin-right:auto;padding:0;font-size:.84rem;color:var(--text)}
+.tms:has(.tm+.tm) .tm[data-status="idle"] .tm-go{padding:0 10px 0 6px}
+.tm[data-seq="1"][data-status="idle"] .tm-l{padding-right:6px}
+
+/* 全程（7 段）：念珠進度條。寬度 ∝ 秒數；目前這顆慢慢填滿。 */
+.tm[data-seq="1"]:is([data-status="running"],[data-status="paused"]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"p t r" "b b b" "s s s";width:100%;border-radius:20px;padding:4px 8px 8px 4px;gap:4px 4px}
+.tm[data-seq="1"]:is([data-status="running"],[data-status="paused"]) .tm-l{display:none}
+.tm[data-seq="1"] .tm-pause{grid-area:p} .tm[data-seq="1"] .tm-time{grid-area:t;text-align:left;padding-left:6px} .tm[data-seq="1"] .tm-reset{grid-area:r}
+.tm-steps{grid-area:b;display:flex;gap:4px;height:8px;margin:2px 4px 0;align-self:center}
+.tm-steps i{flex:1 1 0;min-width:8px;border-radius:99px;background:var(--track);position:relative;overflow:hidden}
+.tm-steps i.on{background:var(--accent)}
+.tm-steps i.cur::after{content:"";position:absolute;inset:0;background:var(--accent);transform-origin:0 50%;transform:scaleX(var(--sp,0))}
+.tm-steps i.cur{box-shadow:0 0 0 1.5px var(--pill-bg),0 0 0 3px var(--accent)}
+.tm-seg{grid-area:s;font-size:.8rem;color:var(--muted);padding:0 4px;white-space:normal}
+.tm[data-seq="1"]:not([data-status="idle"]) .tm-seg{display:block}
+
+/* ---------- 進行中吊靠列（dock）：除了「課程重點」以外的頁籤都會顯示；螢光筆浮動列只存在於課程重點，兩者不會同時出現 ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;pointer-events:none;padding:0 max(10px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right));
+  transform:translateY(0);transition:transform .3s cubic-bezier(.34,1.2,.64,1),opacity .2s}
+.dock[hidden]{display:block;transform:translateY(130%);opacity:0;visibility:hidden}
+body[data-tab="course"] .dock{display:none}
+.dock-in{pointer-events:auto;max-width:640px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px;border-radius:30px;
+  background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line-strong);box-shadow:var(--dock-shadow);scroll-snap-type:x proximity}
+.dock-in::-webkit-scrollbar{display:none}
+.dock-cap{flex:none;align-self:center;padding:0 4px 0 8px;font-size:.74rem;color:var(--muted);white-space:nowrap}
+.chip{position:relative;flex:0 0 auto;scroll-snap-align:start;display:flex;align-items:center;gap:8px;min-height:44px;max-width:78%;padding:4px 14px 4px 7px;border-radius:999px;border:1px solid var(--pill-line);background:var(--pill-bg);color:var(--text);font-family:var(--sans);font-size:.86rem;cursor:pointer}
+.chip .ring{--tint-ink:var(--accent);width:30px;height:30px;-webkit-mask:radial-gradient(circle,transparent 10px,#000 11px);mask:radial-gradient(circle,transparent 10px,#000 11px);flex:none}
+.chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:8.5em}
+.chip .tt{font-size:.98rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.chip[data-status="paused"] .tt{opacity:.65}
+.chip[data-status="done"]{border-color:var(--seal)} .chip[data-status="done"] .tt{color:var(--seal)}
+.chip[data-status="done"] .ring{--tint-ink:var(--seal)}
+.chip.ring-now{animation:chipping 1.4s ease-out 3}
+body.has-dock{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.tabs button[data-run]{position:relative}
+.tabdot{position:absolute;top:2px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--seal);color:#fff;font-size:.66rem;line-height:16px;text-align:center;font-family:var(--sans)}
+:root[data-theme="dark"] .tabdot{color:#141B2D}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tabdot{color:#141B2D}}
+
+/* ---------- 🔔 圖示＋小浮層 ---------- */
+.rtool{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.rtool .xall{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--muted);font-size:.86rem;border-radius:12px}
+.rtool .xall::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.rtool .xall[aria-pressed="true"]::after{transform:rotate(225deg) translate(-2px,0)}
+#bellbar{position:relative;display:block;margin:0}
+.bell-btn{position:relative;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-strong);background:var(--card);color:var(--muted)}
+.bell-btn::before{content:"";position:absolute;inset:11px;background:currentColor;-webkit-mask:url(img/ill/kp12-bell.svg) center/contain no-repeat;mask:url(img/ill/kp12-bell.svg) center/contain no-repeat}
+.bell-btn[data-muted="1"]::after{content:"";position:absolute;left:11px;right:11px;top:50%;height:2px;border-radius:2px;background:currentColor;transform:rotate(-40deg);box-shadow:0 0 0 2px var(--card)}
+.bell-btn[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
+.bell-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(300px,86vw);display:grid;gap:12px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line-strong);box-shadow:var(--dock-shadow)}
+.bell-pop[hidden]{display:none}
+.bell-pop .bell-test{min-height:44px;border-radius:999px;border:1px solid var(--pill-line);background:var(--pill-bg);color:var(--pill-ink);font-size:.92rem}
+.bell-pop .bell-mute{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.86rem;color:var(--text);line-height:1.45}
+.bell-pop .bell-mute input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:46px;height:28px;border-radius:99px;margin:0;background:var(--track);border:1px solid var(--pill-line);transition:background .2s}
+.bell-pop .bell-mute input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.bell-pop .bell-mute input:checked{background:var(--accent)}
+.bell-pop .bell-mute input:checked::after{transform:translateX(18px)}
+.bell-pop .bell-mute{flex-direction:row-reverse;justify-content:space-between}
+
+/* ---------- 引磬響起：row 柔光＋水波、吉祥物點頭、toast ---------- */
+.row.bell::before{content:"";position:absolute;z-index:-1;inset:2px -6px;border-radius:14px;background:var(--bell-glow);pointer-events:none;animation:glowfade 6s ease-out both}
+.row.bell .tm::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;animation:ripple 1.4s ease-out 3 both}
+.group.nod .gh-mi,.toast .t-mi.nod{animation:nod .8s ease-in-out 3}
+.group.bell-in .gh{box-shadow:0 0 0 3px var(--bell-glow)}
+@keyframes glowfade{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+@keyframes ripple{0%{box-shadow:0 0 0 0 var(--bell-edge)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes nod{0%,100%{transform:none}30%{transform:translateY(3px) scaleY(.92) rotate(-4deg)}62%{transform:translateY(-1px) rotate(3deg)}}
+@keyframes chipping{0%{box-shadow:0 0 0 0 var(--bell-edge)}100%{box-shadow:0 0 0 12px transparent}}
+.toasts{position:fixed;left:0;right:0;top:calc(var(--tabs-h,64px) + 8px + env(safe-area-inset-top));z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:48px;max-width:min(92vw,360px);padding:6px 18px 6px 10px;border-radius:999px;background:var(--card);color:var(--text);border:1px solid var(--pill-line);box-shadow:var(--dock-shadow);font-size:.95rem;cursor:pointer;animation:toastin .34s cubic-bezier(.34,1.4,.64,1) both}
+.toast .t-mi{flex:none;width:32px;height:32px;background:var(--accent);-webkit-mask:var(--ill) center/contain no-repeat;mask:var(--ill) center/contain no-repeat;transform-origin:50% 90%}
+.toast.out{animation:toastout .25s ease-in both}
+@keyframes toastin{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastout{to{opacity:0;transform:translateY(-8px)}}
+
+/* ---------- 減少動態：不位移、不縮放、不重複；只留靜態的邊框／色塊提示 ---------- */
+@media (prefers-reduced-motion:reduce){
+  .gbody,.sub-body,.chev,.dock,.toast,.fold>summary::after{transition:none;animation:none}
+  .row.bell::before{animation:none;opacity:1}
+  .row.bell .tm::after{animation:none;box-shadow:0 0 0 3px var(--bell-edge)}
+  .group.nod .gh-mi,.toast .t-mi.nod,.chip.ring-now{animation:none}
+  .toast,.toast.out{animation:none}
+}
+@media (max-width:380px){
+  .gh{min-height:56px;padding:7px 11px 7px 8px;gap:0 8px}.gh-mi{width:34px;height:34px}.gh-t{font-size:1.02rem}.gh-g{font-size:.74rem}
+  .group .row>.item{flex-basis:10.5em}
+  .tm-time{min-width:3em}
+}
