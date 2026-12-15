@@ -505,7 +505,7 @@
   // ---------- 儲存 ----------
   var KEY = "eyeyoga.tracker.v1";
   var memoryOnly = false, memoryData = null;
-  function emptyData() { return { version: 1, checks: {}, entries: [], deleted: [] }; }
+  function emptyData() { return { version: 1, checks: {}, entries: [], deleted: [] }; }   // r9：駝背覺察 slouch = { "YYYY-MM-DD": 次數 }（有紀錄才有這個欄位）
   function load() {
     if (memoryOnly) return memoryData;
     try {
@@ -572,6 +572,17 @@
     }
     var rt = cleanRoutine(d.routine); if (rt) out.routine = rt;                       // r6：自訂清單與變更紀錄（格式與長度限制見 cleanRoutine / cleanLog）
     var lg = cleanLog(d.routineLog); if (lg.length) out.routineLog = lg;
+    var sl = cleanSlouch(d.slouch); if (Object.keys(sl).length) out.slouch = sl;   // r9
+    return out;
+  }
+  function cleanSlouch(o) {
+    var out = {};
+    if (!o || typeof o !== "object" || Array.isArray(o)) return out;
+    Object.keys(o).forEach(function (k) {
+      var n = num(o[k]);
+      if (!validDate(k) || n === null || n <= 0) return;
+      out[k] = Math.min(9999, Math.floor(n));
+    });
     return out;
   }
   function newId() { return "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -601,6 +612,9 @@
     });
     var mr = mergeRoutine(base.routine, incoming.routine); if (mr) out.routine = mr;           // r6：清單取較新的整份，變更紀錄取聯集（最多 200 筆）
     var ml = mergeLog(base.routineLog, incoming.routineLog); if (ml.length) out.routineLog = ml;
+    var ms = {};   // r9：駝背覺察，每天取兩邊較大的次數（重複匯入同一份備份不會加倍）
+    [cleanSlouch(base.slouch), cleanSlouch(incoming.slouch)].forEach(function (m) { Object.keys(m).forEach(function (d) { ms[d] = Math.max(ms[d] || 0, m[d]); }); });
+    if (Object.keys(ms).length) out.slouch = ms;
     return out;
   }
 
@@ -809,7 +823,7 @@
   function goDate(ds) {
     selDate = ds;
     calMonth = ds.slice(0, 7);
-    renderChecklist(); renderSummary();
+    renderChecklist(); renderSummary(); renderSlouch();
   }
   $("day-prev").addEventListener("click", function () { goDate(addDays(selDate, -1)); });
   $("day-next").addEventListener("click", function () { goDate(addDays(selDate, 1)); });
@@ -820,6 +834,43 @@
   }
   $("cal-prev").addEventListener("click", function () { shiftMonth(-1); });
   $("cal-next").addEventListener("click", function () { shiftMonth(1); });
+
+  // ---------- 駝背覺察次數（r9）----------
+  // 每天一個次數，存在 data.slouch（和打卡同一份資料、同一條匯出／匯入路徑）。不計入完成度。顯示的日期跟著上方日期列。
+  function slouchGet(ds) { return (data.slouch && data.slouch[ds]) || 0; }
+  function slouchAdd(ds, n) {
+    var v = Math.max(0, Math.min(9999, slouchGet(ds) + n));
+    if (!data.slouch) data.slouch = {};
+    if (v) data.slouch[ds] = v; else delete data.slouch[ds];
+    if (!Object.keys(data.slouch).length) delete data.slouch;
+    save(); renderSlouch(true);
+  }
+  function renderSlouch(bump) {
+    var box = $("slouch"); if (!box || !selDate) return;
+    var n = slouchGet(selDate), isT = selDate === today();
+    var num = $("slouch-num"); num.textContent = String(n);
+    if (bump) { num.classList.remove("bump"); void num.offsetWidth; num.classList.add("bump"); }
+    $("slouch-when").textContent = isT ? "今天" : labelOf(selDate).replace(/^\d+ 年 /, "");
+    $("slouch-minus").disabled = n <= 0;
+    $("slouch-plus").setAttribute("aria-label", "駝背覺察加一次，目前 " + n + " 次");
+    var hist = $("slouch-hist"); hist.textContent = "";
+    var vals = [], days = [];
+    for (var i = 6; i >= 0; i--) { var d = addDays(selDate, -i); days.push(d); vals.push(slouchGet(d)); }
+    var mx = Math.max.apply(null, vals.concat([1]));
+    days.forEach(function (d, i) {
+      var c = el("div", "sl-day" + (d === selDate ? " sel" : "") + (vals[i] ? "" : " zero"));
+      var bar = el("div", "sl-bar"); var fill = el("i"); fill.style.height = Math.round(vals[i] / mx * 100) + "%"; bar.appendChild(fill);
+      c.appendChild(el("b", "", String(vals[i])));
+      c.appendChild(bar);
+      var dd = parse(d); c.appendChild(el("span", "", (d === today() ? "今天" : (dd.getMonth() + 1) + "/" + dd.getDate())));
+      c.setAttribute("aria-label", labelOf(d) + "，" + vals[i] + " 次");
+      hist.appendChild(c);
+    });
+    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    $("slouch-sum").textContent = "這 7 天共 " + sum + " 次";
+  }
+  $("slouch-plus").addEventListener("click", function () { slouchAdd(selDate, 1); });
+  $("slouch-minus").addEventListener("click", function () { if (slouchGet(selDate) > 0) slouchAdd(selDate, -1); });
 
   // ---------- 視力紀錄 ----------
   var editingId = null;
@@ -986,6 +1037,7 @@
 
   $("btn-export").addEventListener("click", function () {
     var payload = { app: "eye-yoga-tracker", version: 1, exportedAt: new Date().toISOString(), checks: data.checks, entries: data.entries, deleted: data.deleted };
+    if (data.slouch && Object.keys(data.slouch).length) payload.slouch = data.slouch;
     if (data.routine) payload.routine = data.routine;
     if (data.routineLog && data.routineLog.length) payload.routineLog = data.routineLog;
     if (window.eyeHighlights) payload.highlights = window.eyeHighlights.all();
@@ -1003,7 +1055,7 @@
   function importText(text) {
     var parsed;
     try { parsed = JSON.parse(text); } catch (e) { throw new Error("這不是有效的 JSON 檔"); }
-    if (!parsed || typeof parsed !== "object" || (parsed.checks === undefined && parsed.entries === undefined && parsed.routine === undefined)) throw new Error("檔案格式不符，找不到打卡或視力紀錄");
+    if (!parsed || typeof parsed !== "object" || (parsed.checks === undefined && parsed.entries === undefined && parsed.routine === undefined && parsed.slouch === undefined)) throw new Error("檔案格式不符，找不到打卡或視力紀錄");
     var inc = sanitize(parsed);
     var days0 = Object.keys(data.checks).length, ent0 = data.entries.length, rt0 = data.routine ? data.routine.updatedAt : -1;
     data = mergeData(data, inc);
@@ -1032,7 +1084,7 @@
   });
   window.__eyeImportText = importText; // 供自動測試使用
 
-  function refreshAll() { applyRoutine(); renderChecklist(); renderSummary(); renderEntries(); renderChart(); }
+  function refreshAll() { applyRoutine(); renderChecklist(); renderSummary(); renderEntries(); renderChart(); renderSlouch(); }
 
 
   // ---------- 雲端同步（Supabase + Google 登入） ----------
@@ -1185,6 +1237,7 @@
       var later = diffOps(snap, data);                          // 同步期間又有新修改
       var merged = applyOps(remote, later);
       merged.deleted = data.deleted.slice();
+      if (data.slouch) merged.slouch = clone(data.slouch);   // r9：駝背覺察只存在本機（不同步雲端），同步後保留
       cloud = { uid: uid, base: remote, last: Date.now() }; saveCloud();
       if (!sameData(merged, data)) { data = merged; saveLocal(); refreshAll(); }
       if (!opsEmpty(later)) again = true;
@@ -1304,11 +1357,15 @@
     var TKEY = "eyeyoga.theme";
     var radios = document.querySelectorAll('input[name="theme"]');
     if (!radios.length) return;
+    var OKV = { light: 1, dark: 1, "dark-a": 1, "dark-b": 1, "dark-c": 1 };   // r9：深色 A／B／C 是另外三版深色
     var cur = "system";
-    try { var t = localStorage.getItem(TKEY); if (t === "light" || t === "dark") cur = t; } catch (e) {}
+    try { var t = localStorage.getItem(TKEY); if (OKV[t]) cur = t; } catch (e) {}
     function apply(v) {
-      if (v === "light" || v === "dark") document.documentElement.setAttribute("data-theme", v);
-      else document.documentElement.removeAttribute("data-theme");
+      var root = document.documentElement, m = /^dark-([abc])$/.exec(v);
+      if (v === "light" || v === "dark") root.setAttribute("data-theme", v);
+      else if (m) root.setAttribute("data-theme", "dark");
+      else root.removeAttribute("data-theme");
+      if (m) root.setAttribute("data-dark", m[1]); else root.removeAttribute("data-dark");
     }
     radios.forEach(function (r) {
       r.checked = r.value === cur;
