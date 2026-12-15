@@ -170,3 +170,17 @@
 .sl-pose{width:46px;height:46px;flex:none;color:var(--ink-art,var(--text));margin:-6px 0 -6px -2px}
 .sl-pose .sl-cheek{fill:var(--sakura-ink,#d98c8c);fill-opacity:.7}
 .sl-pose .sl-spark{color:var(--sun,var(--accent));stroke:var(--sun,currentColor)}
+.sl-pose .sl-bow{fill:var(--sakura-ink,#d98c8c)}
+.sl-pose.sl-girl{width:48px;height:48px}
+/* r12：挺胸女孩 */
+.sl-pose .sl-bow{fill:var(--sakura-ink,#d98c8c)}
+.sl-pose.sl-girl{width:48px;height:48px}
+.sl-girl .sl-face-cry{display:none}
+.sl-girl.cry .sl-face-cry{display:inline}
+.sl-girl.cry .sl-face-happy,.sl-girl.cry .sl-spark{display:none}
+.sl-girl .sl-tear{fill:var(--left,#5b7fc0);stroke:var(--left,#5b7fc0);fill-opacity:.85}
+.sl-girl.cry .sl-body{transform-origin:31px 60px;animation:slShake .5s ease-in-out 2}
+@keyframes slShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.sl-girl.cry .sl-body{animation:none}}
+/* r12：「紀錄」分頁圖示改成小芽 */
+#tab-vision{--ico:url(img/ill/tab-record.svg)}

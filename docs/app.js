@@ -872,6 +872,18 @@
   $("slouch-plus").addEventListener("click", function () { slouchAdd(selDate, 1); });
   $("slouch-minus").addEventListener("click", function () { if (slouchGet(selDate) > 0) slouchAdd(selDate, -1); });
 
+  // r12：按 ＋1 時女孩哭一下（約 1 秒）再笑回來；−1 不觸發
+  (function () {
+    var girl = $("slouch-girl"), plus = $("slouch-plus"), tm;
+    if (!girl || !plus) return;
+    plus.addEventListener("click", function () {
+      clearTimeout(tm);
+      girl.classList.remove("cry"); void girl.getBoundingClientRect();
+      girl.classList.add("cry");
+      tm = setTimeout(function () { girl.classList.remove("cry"); }, 1000);
+    });
+  })();
+
   // ---------- 視力紀錄 ----------
   var editingId = null;
   function fmtN(n, d) { return n.toFixed(d); }
