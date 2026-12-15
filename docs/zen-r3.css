@@ -242,3 +242,8 @@ mark.hl-blue{box-shadow:inset 0 -.2em 0 var(--hl-edge-blue)}     mark.hl-pink{bo
   .mascot,.mascot.happy,#view-today.day-done::after{animation:none}
   .item input,.item input::after,.item input:checked + span{transition:none}
 }
+
+/* 小標：日文禪語＋平假名注音 */
+.sub-ja{font-family:"Klee One",var(--sans);font-weight:400;letter-spacing:.04em;line-height:2;margin-top:2px}
+.sub-ja rt{font-size:.55em;letter-spacing:0;color:var(--muted)}
+@media (max-width:380px){.sub-ja{font-size:.78rem}}
