@@ -815,7 +815,7 @@
       if (ds === selDate) b.classList.add("sel");
       b.setAttribute("aria-label", labelOf(ds) + "，完成 " + s.done + " / " + s.total + " 項");
       b.dataset.date = ds;
-      b.addEventListener("click", function (e) { goDate(e.currentTarget.dataset.date); });
+      b.addEventListener("click", function (e) { goDate(e.currentTarget.dataset.date); var tt = $("tab-today"); if (tt && tt.getAttribute("aria-selected") !== "true") { tt.click(); window.scrollTo(0, 0); } });   // r10：日曆在「紀錄」分頁，點日期回到打卡那一天
       cal.appendChild(b);
     }
   }
@@ -867,7 +867,7 @@
       hist.appendChild(c);
     });
     var sum = vals.reduce(function (a, b) { return a + b; }, 0);
-    $("slouch-sum").textContent = "這 7 天共 " + sum + " 次";
+    $("slouch-sum").textContent = "共 " + sum + " 次";
   }
   $("slouch-plus").addEventListener("click", function () { slouchAdd(selDate, 1); });
   $("slouch-minus").addEventListener("click", function () { if (slouchGet(selDate) > 0) slouchAdd(selDate, -1); });
@@ -1357,15 +1357,17 @@
     var TKEY = "eyeyoga.theme";
     var radios = document.querySelectorAll('input[name="theme"]');
     if (!radios.length) return;
-    var OKV = { light: 1, dark: 1, "dark-a": 1, "dark-b": 1, "dark-c": 1 };   // r9：深色 A／B／C 是另外三版深色
     var cur = "system";
-    try { var t = localStorage.getItem(TKEY); if (OKV[t]) cur = t; } catch (e) {}
+    try {
+      var t = localStorage.getItem(TKEY);
+      if (/^dark-[abc]$/.test(t || "")) { t = "dark"; localStorage.setItem(TKEY, "dark"); }   // r10：試用過的深色 A／B／C → 深色（現在的深色就是 A 藍墨）
+      if (t === "light" || t === "dark") cur = t;
+    } catch (e) {}
     function apply(v) {
-      var root = document.documentElement, m = /^dark-([abc])$/.exec(v);
+      var root = document.documentElement;
       if (v === "light" || v === "dark") root.setAttribute("data-theme", v);
-      else if (m) root.setAttribute("data-theme", "dark");
       else root.removeAttribute("data-theme");
-      if (m) root.setAttribute("data-dark", m[1]); else root.removeAttribute("data-dark");
+      root.removeAttribute("data-dark");
     }
     radios.forEach(function (r) {
       r.checked = r.value === cur;

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141B2D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0E1424" media="(prefers-color-scheme: dark)">
 <script>/* 主題：預設跟隨系統；在設定可選淺色／深色 */
-(function(){try{var t=localStorage.getItem("eyeyoga.theme"),m=/^dark-([abc])$/.exec(t||"");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);else if(m){document.documentElement.setAttribute("data-theme","dark");document.documentElement.setAttribute("data-dark",m[1]);}}catch(e){}})();
+(function(){try{var t=localStorage.getItem("eyeyoga.theme");if(/^dark-[abc]$/.test(t||"")){t="dark";localStorage.setItem("eyeyoga.theme","dark");}if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,13 +15,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap&text=%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%E2%80%93%E2%80%94%E3%80%81%E3%83%BB%E4%B8%80%E4%B8%89%E4%B8%8A%E4%B8%8B%E4%B8%AD%E4%BA%8B%E4%BA%8C%E4%BA%94%E4%BA%AB%E4%BA%AE%E4%BA%BA%E4%BB%8A%E4%BB%96%E4%BB%A5%E4%BB%BD%E4%BD%8D%E4%BD%9C%E4%BE%8B%E4%BF%AE%E5%81%9A%E5%82%99%E5%85%89%E5%85%A5%E5%85%AD%E5%85%B6%E5%85%B7%E5%87%BA%E5%88%86%E5%88%97%E5%89%87%E5%89%8D%E5%8A%83%E5%8A%9B%E5%8B%95%E5%8B%BE%E5%8C%96%E5%8D%88%E5%8D%A1%E5%8E%9F%E5%8F%A4%E5%8F%A5%E5%8F%AF%E5%8F%B0%E5%90%8C%E5%90%A0%E5%90%B8%E5%91%BC%E5%93%A1%E5%95%8F%E5%96%AE%E5%9B%9B%E5%9B%9E%E5%9C%96%E5%9C%A8%E5%A1%AB%E5%A2%9E%E5%A3%AB%E5%A4%96%E5%A4%A7%E5%A4%A9%E5%A6%82%E5%AD%B8%E5%AE%9A%E5%AF%A6%E5%AF%B8%E5%B0%8F%E5%B7%A5%E5%B8%AB%E5%B8%B8%E5%B9%95%E5%B9%B3%E5%B9%B4%E5%BA%8A%E5%BA%A6%E5%BE%8C%E5%BE%A9%E5%BF%83%E5%BF%8C%E6%84%8F%E6%85%A3%E6%87%B6%E6%89%8B%E6%89%93%E6%8C%87%E6%93%87%E6%95%B8%E6%96%99%E6%96%B0%E6%96%B9%E6%97%A5%E6%97%A9%E6%98%8E%E6%98%8F%E6%99%82%E6%9A%96%E6%9C%88%E6%9C%AB%E6%9C%AC%E6%AD%A5%E6%AF%8F%E6%B1%BA%E6%B3%81%E6%B3%95%E6%B3%A8%E6%B4%BB%E6%B5%81%E6%B8%85%E6%BA%90%E6%BD%A4%E7%87%9F%E7%89%A9%E7%8B%80%E7%8F%88%E7%8F%AD%E7%91%9C%E7%94%9F%E7%94%A8%E7%95%AB%E7%99%BB%E7%9A%84%E7%9A%AE%E7%9B%AE%E7%9C%8B%E7%9C%BC%E7%9D%9B%E7%9D%A1%E7%A6%81%E7%A7%81%E7%A8%8B%E7%A8%AE%E7%A9%B4%E7%A9%BA%E7%AB%AF%E7%AD%86%E7%AD%94%E7%B4%80%E7%B4%85%E7%B4%A0%E7%B7%B4%E7%BE%A4%E7%BF%92%E8%80%81%E8%82%AF%E8%82%B2%E8%88%87%E8%89%B2%E8%8C%B6%E8%9E%A2%E8%A1%8C%E8%A1%A8%E8%A3%B8%E8%A6%8B%E8%A6%8F%E8%A6%96%E8%A7%80%E8%A8%93%E8%A8%98%E8%A8%AD%E8%AA%AA%E8%AA%B2%E8%AD%B7%E8%AE%8A%E8%B2%BC%E8%B3%87%E8%B5%A4%E8%B5%B7%E8%B6%B3%E8%BA%AB%E8%BB%8A%E9%80%B1%E9%81%B8%E9%82%84%E9%83%A8%E9%87%8D%E9%8C%84%E9%8F%A1%E9%90%98%E9%96%80%E9%96%8B%E9%96%93%E9%98%BF%E9%99%80%E9%99%A4%E9%99%B3%E9%99%BD%E9%9A%B1%E9%9B%B2%E9%9D%A2%E9%A0%85%E9%A1%8C%E9%A1%8F%E9%A1%9E%E9%A3%9F%E9%A3%B2%E9%A4%8A%E9%A9%9F%E9%BB%83%E9%BB%9E%EF%BC%88%EF%BC%89%EF%BC%8C%EF%BC%9A%E6%98%AF%E5%A5%BD%E5%AE%89%EF%BD%9E%E9%86%92%E9%81%8E%E4%BE%86%E9%AB%94%E6%93%8D%E6%99%9A%E6%95%B4%E7%90%86%E9%A7%9D%E8%83%8C%E8%A6%BA%E5%AF%9F%E6%AC%A1%E6%9C%80%E8%BF%91" rel="stylesheet">
 <title>日日是好日・眼睛瑜珈打卡與視力紀錄</title>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400&display=swap&text=%E3%80%81%E3%81%84%E3%81%8C%E3%81%8F%E3%81%93%E3%81%97%E3%81%98%E3%81%99%E3%81%9A%E3%81%9C%E3%81%A1%E3%81%A4%E3%81%A8%E3%81%AB%E3%81%AE%E3%81%B3%E3%81%B6%E3%81%BE%E3%81%BF%E3%82%82%E3%82%88%E3%82%8D%E3%82%92%E3%82%93%E5%88%86%E5%96%9C%E6%97%A5%E6%AF%8E%E7%A3%A8%E7%A6%85%E8%87%AA" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=r9">
-<link rel="stylesheet" href="zen-r3.css?v=r9">
-<link rel="stylesheet" href="routine-r4.css?v=r9">
-<link rel="stylesheet" href="routine-r5.css?v=r9">
-<link rel="stylesheet" href="routine-r6.css?v=r9">
-<link rel="stylesheet" href="routine-edit-r6.css?v=r9">
-<link rel="stylesheet" href="routine-r9.css?v=r9">
+<link rel="stylesheet" href="style.css?v=r10">
+<link rel="stylesheet" href="zen-r3.css?v=r10">
+<link rel="stylesheet" href="routine-r4.css?v=r10">
+<link rel="stylesheet" href="routine-r5.css?v=r10">
+<link rel="stylesheet" href="routine-r6.css?v=r10">
+<link rel="stylesheet" href="routine-edit-r6.css?v=r10">
+<link rel="stylesheet" href="routine-r9.css?v=r10">
 </head>
 <body>
 <header class="top">
@@ -36,7 +36,7 @@
 
 <nav class="tabs" role="tablist" aria-label="頁面">
   <button role="tab" id="tab-today" aria-controls="view-today" aria-selected="true">今日打卡</button>
-  <button role="tab" id="tab-vision" aria-controls="view-vision" aria-selected="false">視力紀錄</button>
+  <button role="tab" id="tab-vision" aria-controls="view-vision" aria-selected="false">紀錄</button>
   <button role="tab" id="tab-data" aria-controls="view-data" aria-selected="false">備份</button>
   <button role="tab" id="tab-course" aria-controls="view-course" aria-selected="false">課程重點</button>
   <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false">設定</button>
@@ -77,11 +77,19 @@
       <button type="button" class="sl-minus" id="slouch-minus" aria-label="減一次（按錯時用）">−1</button>
       <button type="button" class="sl-plus" id="slouch-plus" aria-label="駝背覺察加一次"><span class="sl-num" id="slouch-num">0</span><span class="sl-unit">次</span><span class="sl-tap">點一下 ＋1</span></button>
     </div>
-    <div class="sl-histwrap"><div class="sl-histtitle"><span>最近 7 天</span><span id="slouch-sum"></span></div><div class="sl-hist" id="slouch-hist" role="img" aria-label="最近 7 天的駝背覺察次數"></div></div>
   </section>
 
 
-  <div class="card">
+</section>
+
+<!-- 紀錄（原「視力紀錄」分頁：駝背覺察統計、打卡日曆、視力紀錄） -->
+<section id="view-vision" role="tabpanel" aria-labelledby="tab-vision" hidden>
+  <section class="card slouch-stats" id="slouch-stats" aria-labelledby="slouch-stats-title">
+    <div class="sl-head"><h2 id="slouch-stats-title">駝背覺察・最近 7 天</h2><span class="sl-when" id="slouch-sum"></span></div>
+    <div class="sl-hist" id="slouch-hist" role="img" aria-label="最近 7 天的駝背覺察次數"></div>
+  </section>
+
+  <div class="card" id="cal-card">
     <div class="monthbar">
       <button class="icon" id="cal-prev" aria-label="上個月">‹</button>
       <h2 id="cal-title"></h2>
@@ -94,12 +102,9 @@
       <span><i class="sw s2"></i>做一半以上</span>
       <span><i class="sw s3"></i>全部完成</span>
     </div>
-    <p class="muted small">點日期可以回頭補記。</p>
+    <p class="muted small">點日期可以回頭補記（會回到今日打卡的那一天）。</p>
   </div>
-</section>
 
-<!-- 視力紀錄 -->
-<section id="view-vision" role="tabpanel" aria-labelledby="tab-vision" hidden>
   <div class="card">
     <h2>新增紀錄</h2>
     <form id="eye-form" autocomplete="off" novalidate>
@@ -483,9 +488,6 @@
         <label><input type="radio" name="theme" value="system" checked> 跟隨系統</label>
         <label><input type="radio" name="theme" value="light"> 淺色</label>
         <label><input type="radio" name="theme" value="dark"> 深色</label>
-        <label><input type="radio" name="theme" value="dark-a"> 深色 A・藍墨</label>
-        <label><input type="radio" name="theme" value="dark-b"> 深色 B・墨金</label>
-        <label><input type="radio" name="theme" value="dark-c"> 深色 C・苔綠</label>
       </div>
     </fieldset>
   </div>
@@ -536,11 +538,11 @@
 
 <!-- supabase-js（固定版本＋完整性檢查）；載入失敗時頁面照常運作，只是不能登入同步 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="timers.js?v=r9"></script>
-<script src="app.js?v=r9"></script>
-<script src="highlights.js?v=r9"></script>
-<script src="eyeyoga-r3.js?v=r9"></script>
-<script src="routine-r6.js?v=r9"></script>
-<script src="routine-edit-r6.js?v=r9"></script>
+<script src="timers.js?v=r10"></script>
+<script src="app.js?v=r10"></script>
+<script src="highlights.js?v=r10"></script>
+<script src="eyeyoga-r3.js?v=r10"></script>
+<script src="routine-r6.js?v=r10"></script>
+<script src="routine-edit-r6.js?v=r10"></script>
 </body>
 </html>

@@ -36,9 +36,69 @@
 .sl-day.sel span{color:var(--text)}
 @media (prefers-reduced-motion:reduce){.sl-num.bump{animation:none}}
 
-/* ---------- ③ 深色三版（選「深色 A／B／C」時 data-theme=dark ＋ data-dark=a|b|c；沒有 data-dark 就是目前的深色） ---------- */
-/* A 藍墨：更深的靛藍、米白墨色，強調色也是米白，安靜、對比高 */
-:root[data-theme="dark"][data-dark="a"]{
+/* ---------- ③ 深色＝A 藍墨（Kelvin 12/15 選定）：更深的靛藍、米白墨色。系統深色與「深色」都用這組；舊的深色 token 仍在 zen-r3／routine-r5，這裡覆蓋。 ---------- */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1424;
+  --card:#18213A;
+  --surface-2:#222C4A;
+  --text:#F1EBDD;
+  --muted:#A9B3CC;
+  --line:#2E3B60;
+  --line-strong:#5C6C9A;
+  --accent:#E9E3D2;
+  --accent-ink:#0E1424;
+  --accent-soft:#26314F;
+  --seal:#E59A8C;
+  --seal-soft:#3A2A33;
+  --right:#F0A08E;
+  --left:#A3C3F0;
+  --warn-bg:#2E2A24;
+  --warn-text:#EBD3A4;
+  --err:#FF9A8E;
+  --danger:#FF9A8E;
+  --s0:#222C4A;
+  --s1:#4A4468;
+  --s2:#4E6478;
+  --s3:#E9E3D2;
+  --sakura:#33293F;
+  --sakura-ink:#F0C6D4;
+  --sakura-line:#53446A;
+  --matcha:#1F3336;
+  --matcha-ink:#C4DFC9;
+  --matcha-line:#3A5855;
+  --shadow:0 10px 24px -10px rgba(2,4,12,.7), inset 0 1px 0 rgba(230,230,245,.06);
+  --tab-on-bg:#2A3557;
+  --tab-on-ink:#F1EBDD;
+  --ring:rgba(233,227,210,.22);
+  --sun:#F3D9A4;
+  --glow:transparent;
+  --mascot-glow:none;
+  --ink-art:#E6DFCC;
+  --ink-icon:#DDD6C2;
+  --emo-bg:#26314F;
+  --emo-ring:#3C4A70;
+  --emo-warn-bg:#3A322A;
+  --emo-warn-ring:#5A4A38;
+  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cdefs%3E%3Cg id='s' fill='%230E1424' stroke='%238E9BC4' stroke-width='1'%3E%3Ccircle r='12'/%3E%3Ccircle r='8.5'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' x='0' y='-12'/%3E%3Cuse href='%23s' x='24' y='-12'/%3E%3Cuse href='%23s' x='-12' y='-6'/%3E%3Cuse href='%23s' x='12' y='-6'/%3E%3Cuse href='%23s' x='36' y='-6'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='24' y='0'/%3E%3Cuse href='%23s' x='-12' y='6'/%3E%3Cuse href='%23s' x='12' y='6'/%3E%3Cuse href='%23s' x='36' y='6'/%3E%3Cuse href='%23s' x='0' y='12'/%3E%3Cuse href='%23s' x='24' y='12'/%3E%3Cuse href='%23s' x='-12' y='18'/%3E%3Cuse href='%23s' x='12' y='18'/%3E%3Cuse href='%23s' x='36' y='18'/%3E%3C/svg%3E");
+  --wave-o:.08;
+  --am-bg:#33293F;
+  --am-ink:#F0C6D4;
+  --am-line:#53446A;
+  --pm-bg:#1F3336;
+  --pm-ink:#C4DFC9;
+  --pm-line:#3A5855;
+  --nt-bg:#2A2E55;
+  --nt-ink:#D6D4F5;
+  --nt-line:#4A4E86;
+  --pill-bg:#26314F;
+  --pill-ink:#E9E3D2;
+  --pill-line:#8E9BC4;
+  --track:#2E3B60;
+  --bell-glow:rgba(233,227,210,.16);
+  --bell-edge:rgba(233,227,210,.55);
+  --dock-shadow:0 12px 28px -10px rgba(2,4,12,.8);
+}}
+:root[data-theme="dark"]{
   --bg:#0E1424;
   --card:#18213A;
   --surface-2:#222C4A;
@@ -100,129 +160,6 @@
   --dock-shadow:0 12px 28px -10px rgba(2,4,12,.8);
 }
 
-/* B 墨金：暖黑（墨色）底，金色強調 */
-:root[data-theme="dark"][data-dark="b"]{
-  --bg:#191714;
-  --card:#24211C;
-  --surface-2:#2F2B25;
-  --text:#EDE4D2;
-  --muted:#B0A692;
-  --line:#3B362E;
-  --line-strong:#665E50;
-  --accent:#DDB868;
-  --accent-ink:#1B1712;
-  --accent-soft:#332D22;
-  --seal:#D98B72;
-  --seal-soft:#3A2A24;
-  --right:#E8987E;
-  --left:#A9BFE0;
-  --warn-bg:#33291A;
-  --warn-text:#EBC98A;
-  --err:#F09A8C;
-  --danger:#F09A8C;
-  --s0:#2F2B25;
-  --s1:#5A4A36;
-  --s2:#6E6240;
-  --s3:#DDB868;
-  --sakura:#3A2B2A;
-  --sakura-ink:#EFC2B8;
-  --sakura-line:#5E4642;
-  --matcha:#2A3026;
-  --matcha-ink:#C9D6AE;
-  --matcha-line:#47523E;
-  --shadow:0 10px 24px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(230,210,160,.06);
-  --tab-on-bg:#3A3326;
-  --tab-on-ink:#DDB868;
-  --ring:rgba(221,184,104,.24);
-  --sun:#E8C47A;
-  --glow:#D9A94E;
-  --mascot-glow:drop-shadow(0 0 5px rgba(221,184,104,.45));
-  --ink-art:#DDB868;
-  --ink-icon:#D2AE63;
-  --emo-bg:#332D22;
-  --emo-ring:#4E4433;
-  --emo-warn-bg:#3E3120;
-  --emo-warn-ring:#604C2E;
-  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cdefs%3E%3Cg id='s' fill='%23191714' stroke='%23A8916A' stroke-width='1'%3E%3Ccircle r='12'/%3E%3Ccircle r='8.5'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' x='0' y='-12'/%3E%3Cuse href='%23s' x='24' y='-12'/%3E%3Cuse href='%23s' x='-12' y='-6'/%3E%3Cuse href='%23s' x='12' y='-6'/%3E%3Cuse href='%23s' x='36' y='-6'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='24' y='0'/%3E%3Cuse href='%23s' x='-12' y='6'/%3E%3Cuse href='%23s' x='12' y='6'/%3E%3Cuse href='%23s' x='36' y='6'/%3E%3Cuse href='%23s' x='0' y='12'/%3E%3Cuse href='%23s' x='24' y='12'/%3E%3Cuse href='%23s' x='-12' y='18'/%3E%3Cuse href='%23s' x='12' y='18'/%3E%3Cuse href='%23s' x='36' y='18'/%3E%3C/svg%3E");
-  --wave-o:.09;
-  --am-bg:#3A2B2A;
-  --am-ink:#EFC2B8;
-  --am-line:#5E4642;
-  --pm-bg:#2A3026;
-  --pm-ink:#C9D6AE;
-  --pm-line:#47523E;
-  --nt-bg:#2E2C36;
-  --nt-ink:#D8D2E6;
-  --nt-line:#4C4858;
-  --pill-bg:#332D22;
-  --pill-ink:#DDB868;
-  --pill-line:#9A8048;
-  --track:#3B362E;
-  --bell-glow:rgba(221,184,104,.16);
-  --bell-edge:rgba(221,184,104,.6);
-  --dock-shadow:0 12px 28px -10px rgba(0,0,0,.8);
-}
-
-/* C 苔綠：深苔綠／茶綠底，嫩葉色強調 */
-:root[data-theme="dark"][data-dark="c"]{
-  --bg:#111A15;
-  --card:#1B2820;
-  --surface-2:#24352B;
-  --text:#EAEBDD;
-  --muted:#A6B5A4;
-  --line:#31463A;
-  --line-strong:#5C7866;
-  --accent:#C9D79A;
-  --accent-ink:#14201A;
-  --accent-soft:#2A3C30;
-  --seal:#E0A08A;
-  --seal-soft:#3A2E2A;
-  --right:#ECA58E;
-  --left:#A6C6E6;
-  --warn-bg:#33301F;
-  --warn-text:#E8D29A;
-  --err:#F2A092;
-  --danger:#F2A092;
-  --s0:#24352B;
-  --s1:#3F5440;
-  --s2:#55704A;
-  --s3:#C9D79A;
-  --sakura:#33302C;
-  --sakura-ink:#EEC7BA;
-  --sakura-line:#564C44;
-  --matcha:#243A2C;
-  --matcha-ink:#CFE3B4;
-  --matcha-line:#3E5C46;
-  --shadow:0 10px 24px -10px rgba(0,0,0,.65), inset 0 1px 0 rgba(200,230,200,.06);
-  --tab-on-bg:#2C4234;
-  --tab-on-ink:#C9D79A;
-  --ring:rgba(201,215,154,.24);
-  --sun:#E9D08A;
-  --glow:transparent;
-  --mascot-glow:none;
-  --ink-art:#C9D79A;
-  --ink-icon:#BFD08F;
-  --emo-bg:#2A3C30;
-  --emo-ring:#3F5A48;
-  --emo-warn-bg:#3C3724;
-  --emo-warn-ring:#5C5434;
-  --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cdefs%3E%3Cg id='s' fill='%23111A15' stroke='%237FA08A' stroke-width='1'%3E%3Ccircle r='12'/%3E%3Ccircle r='8.5'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' x='0' y='-12'/%3E%3Cuse href='%23s' x='24' y='-12'/%3E%3Cuse href='%23s' x='-12' y='-6'/%3E%3Cuse href='%23s' x='12' y='-6'/%3E%3Cuse href='%23s' x='36' y='-6'/%3E%3Cuse href='%23s' x='0' y='0'/%3E%3Cuse href='%23s' x='24' y='0'/%3E%3Cuse href='%23s' x='-12' y='6'/%3E%3Cuse href='%23s' x='12' y='6'/%3E%3Cuse href='%23s' x='36' y='6'/%3E%3Cuse href='%23s' x='0' y='12'/%3E%3Cuse href='%23s' x='24' y='12'/%3E%3Cuse href='%23s' x='-12' y='18'/%3E%3Cuse href='%23s' x='12' y='18'/%3E%3Cuse href='%23s' x='36' y='18'/%3E%3C/svg%3E");
-  --wave-o:.09;
-  --am-bg:#33302C;
-  --am-ink:#EEC7BA;
-  --am-line:#564C44;
-  --pm-bg:#243A2C;
-  --pm-ink:#CFE3B4;
-  --pm-line:#3E5C46;
-  --nt-bg:#26343A;
-  --nt-ink:#C9DCE2;
-  --nt-line:#405860;
-  --pill-bg:#2A3C30;
-  --pill-ink:#C9D79A;
-  --pill-line:#7C9460;
-  --track:#31463A;
-  --bell-glow:rgba(201,215,154,.16);
-  --bell-edge:rgba(201,215,154,.6);
-  --dock-shadow:0 12px 28px -10px rgba(0,0,0,.8);
-}
-
+/* r10：打卡頁只留計數（+1／−1／當天次數）；最近 7 天長條移到「紀錄」分頁 */
+.slouch-stats .sl-head{margin-bottom:8px}
+.slouch .sl-main{margin-bottom:2px}
