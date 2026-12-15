@@ -2,7 +2,11 @@
    對外：window.EYTimer = { make(spec), mountBar(el), test() }。計時器不會自動勾選項目。 */
 (function () {
   "use strict";
-  var LS = "eyeyoga.timers.v1", MUTE = "eyeyoga.bell";
+  var LS = "eyeyoga.timers.v1", MUTE = "eyeyoga.bell", REPEAT = "eyeyoga.bell.repeat";
+  // r6：時間到之後，沒人回應就每隔一段時間再輕敲一次（預設關閉）。只在頁面看得到時才敲。
+  var repeat = false;
+  try { repeat = localStorage.getItem(REPEAT) === "on"; } catch (e) {}
+  var REPEAT_EVERY = 45000, REPEAT_MAX = 5, REPEAT_VEL = 0.55;
   var muted = false;
   try { muted = localStorage.getItem(MUTE) === "off"; } catch (e) {}
 
@@ -52,13 +56,13 @@
     ns.connect(bp); bp.connect(ng); ng.connect(dest); ns.start(t0);
   }
   var bus = null;
-  function ring(times) {
+  function ring(times, vel) {
     if (muted) return;
     var c = getCtx(); if (!c) return;
     if (c.state !== "running" && c.resume) { try { c.resume().catch(function () {}); } catch (e) {} }
     if (!bus || bus.context !== c) bus = makeBus(c);
     var t = c.currentTime + 0.03;
-    for (var i = 0; i < (times || 1); i++) strike(c, bus, t + i * 1.2, i ? 0.8 : 1);
+    for (var i = 0; i < (times || 1); i++) strike(c, bus, t + i * 1.2, (vel || 1) * (i ? 0.8 : 1));
   }
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   // r5：震動節奏跟引磬同步（單聲 / 全程結束敲兩聲 / 段落提示）。iOS Safari 不支援 Vibration API，所以一定要有畫面提示。
@@ -105,7 +109,7 @@
     var lo, hi;
     if (spec.seq) { lo = hi = spec.seq.reduce(function (a, x) { return a + x[0]; }, 0); }
     else if (Array.isArray(spec.v)) { lo = spec.v[0]; hi = spec.v[1]; } else { lo = hi = spec.v; }
-    s = reg[spec.key] = { key: spec.key, seq: spec.seq || null, lo: lo, hi: hi, cur: lo, status: "idle", base: 0, at: 0, fired: 0, els: [], day: "" };
+    s = reg[spec.key] = { key: spec.key, seq: spec.seq || null, lo: lo, hi: hi, cur: lo, cur0: lo, status: "idle", base: 0, at: 0, fired: 0, els: [], day: "" };
     var sv = saved[spec.key];
     if (sv && sv.day === dayStr()) {
       s.status = sv.status; s.base = sv.base || 0; s.at = sv.at || 0; s.fired = sv.fired || 0; s.day = sv.day;
@@ -146,15 +150,49 @@
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { tick(); syncWake(); } });
 
+  // r6：可選的「再提醒」。有「時間到但還沒回應」的計時器時，每 45 秒輕敲一次（音量約一半），最多 5 次；回應＝點 toast、點 dock 的 chip、或重設。
+  var acked = {}, lastRemind = 0, reminds = 0;
+  function ack(key) { if (key) acked[key] = 1; else Object.keys(reg).forEach(function (k) { if (reg[k].status === "done") acked[k] = 1; }); reminds = 0; }
+  function pendingDone() { return Object.keys(reg).some(function (k) { return reg[k].status === "done" && !acked[k]; }); }
+  setInterval(function () {
+    if (!repeat || !pendingDone() || document.visibilityState !== "visible") { if (!pendingDone()) { lastRemind = 0; reminds = 0; } return; }
+    var now = Date.now();
+    if (!lastRemind) { lastRemind = now; return; }
+    if (now - lastRemind >= REPEAT_EVERY && reminds < REPEAT_MAX) { lastRemind = now; reminds++; ring(1, REPEAT_VEL); buzz(VIB.seg); }
+  }, 5000);
+  document.addEventListener("eytimer:bell", function (e) { if (e.detail.final) { delete acked[e.detail.key]; lastRemind = Date.now(); } });
+
+  // r6：暫停中的 ±。剩下時間 ＝ totalMs − base。
+  //  ＋：總長 +step（最多到「原本設定的長度 + 10 分鐘」）
+  //  −：總長 −step，但剩下時間不會少於 5 秒（不會因為按 − 而直接變成「時間到」）
+  function nudgePaused(s, dir) {
+    var st = stepOf(s) * 1000, rem = totalMs(s) - s.base;
+    if (dir > 0) {
+      if (s.cur * 1000 + st - s.cur0 * 1000 > 600000) return;
+      s.cur += st / 1000;
+    } else {
+      var cut = Math.min(st, rem - 5000);
+      if (cut <= 0) return;
+      s.base = Math.max(0, s.base); s.cur -= cut / 1000;
+      if (s.cur * 1000 < s.base) s.cur = s.base / 1000;
+    }
+  }
+
   function act(s, what) {
-    if (what === "go") { s.status = "running"; s.at = Date.now(); s.base = 0; s.fired = 0; s.day = dayStr(); unlock(); }
+    if (what === "go") { s.status = "running"; s.at = Date.now(); s.base = 0; s.fired = 0; s.day = dayStr(); s.cur0 = s.cur; unlock(); }
     else if (what === "pause") {
       if (s.status === "running") { s.base = elapsed(s); s.status = "paused"; }
       else if (s.status === "paused") { s.at = Date.now(); s.status = "running"; unlock(); }
     }
-    else if (what === "reset") { s.status = "idle"; s.base = 0; s.fired = 0; }
-    else if (what === "minus") { s.cur = Math.max(s.lo, s.cur - stepOf(s)); }
-    else if (what === "plus") { s.cur = Math.min(s.hi, s.cur + stepOf(s)); }
+    else if (what === "reset") { s.status = "idle"; s.base = 0; s.fired = 0; delete acked[s.key]; }
+    else if (what === "minus") {
+      if (s.status === "paused" && !s.seq) nudgePaused(s, -1);          // r6：暫停中 ± ＝ 調整「剩下的時間」
+      else if (s.status === "idle") s.cur = Math.max(s.lo, s.cur - stepOf(s));
+    }
+    else if (what === "plus") {
+      if (s.status === "paused" && !s.seq) nudgePaused(s, 1);
+      else if (s.status === "idle") s.cur = Math.min(s.hi, s.cur + stepOf(s));
+    }
     persist(); paint(s); ensureTicker(); pulse();
   }
 
@@ -168,7 +206,10 @@
       q("tm-minus").textContent = "−"; q("tm-plus").textContent = "+";
       q("tm-minus").setAttribute("aria-label", "減少" + lab); q("tm-plus").setAttribute("aria-label", "增加" + lab);
       box.style.setProperty("--p", s.status === "done" ? 100 : Math.min(100, Math.max(0, total ? el / total * 100 : 0)).toFixed(1));
-      q("tm-minus").disabled = s.cur <= s.lo; q("tm-plus").disabled = s.cur >= s.hi;
+      if (s.status === "paused" && !s.seq) {
+        q("tm-minus").disabled = totalMs(s) - s.base <= 5000;
+        q("tm-plus").disabled = (s.cur - s.cur0) * 1000 + stepOf(s) * 1000 > 600000;
+      } else { q("tm-minus").disabled = s.cur <= s.lo; q("tm-plus").disabled = s.cur >= s.hi; }
       q("tm-time").textContent = s.status === "done" ? "時間到" : fmt(rem);
       q("tm-pause").setAttribute("aria-label", s.status === "paused" ? "繼續" : "暫停");
       var sg = q("tm-seg");
@@ -228,7 +269,11 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pop.hidden) { close(); btn.focus(); } });
     b.addEventListener("click", function () { unlock(); var was = muted; muted = false; ring(1); muted = was; });
     cb.addEventListener("change", function () { muted = cb.checked; btn.dataset.muted = muted ? "1" : "0"; try { localStorage.setItem(MUTE, muted ? "off" : "on"); } catch (e) {} });
-    pop.appendChild(b); pop.appendChild(lab); host.appendChild(btn); host.appendChild(pop);
+    var lab2 = document.createElement("label"); lab2.className = "bell-mute bell-repeat";
+    var cb2 = document.createElement("input"); cb2.type = "checkbox"; cb2.checked = repeat;
+    lab2.appendChild(cb2); lab2.appendChild(document.createTextNode(" 沒人回應時，每 45 秒再輕敲一次（最多 5 次）"));
+    cb2.addEventListener("change", function () { repeat = cb2.checked; try { localStorage.setItem(REPEAT, repeat ? "on" : "off"); } catch (e) {} });
+    pop.appendChild(b); pop.appendChild(lab); pop.appendChild(lab2); host.appendChild(btn); host.appendChild(pop);
   }
 
   // r5：給吊靠列（dock）用的快照
@@ -240,6 +285,6 @@
     });
   }
 
-  window.EYTimer = { make: make, mountBar: mountBar, test: test, snapshot: snapshot, fmt: fmt, _reg: reg };
+  window.EYTimer = { make: make, mountBar: mountBar, test: test, snapshot: snapshot, fmt: fmt, ack: ack, _reg: reg };
   var host = document.getElementById("bellbar"); if (host) mountBar(host);
 })();

@@ -105,17 +105,23 @@
   // tm：計時器清單。T(秒或[最短,最長], 標籤)；Q([[秒,段名],…], 標籤) 是依序進行、每段結束敲一聲的連續計時。
   function T(v, l) { return { v: v, l: l || "" }; }
   function Q(a, l) { return { seq: a, l: l || "" }; }
-  var ROUTINE = [
+  var DEFAULT_ROUTINE = [
     { id: "morning", title: "早安～身心醒過來", gloss: "喚醒、盥洗與禪定（約 40–45 分鐘）", subs: [
       { title: "床上喚醒（約 3 分鐘）", items: [
-        { id: "r2wake1", t: "說三次：「今天是美好的一天」" },
+        { id: "r2wake1", t: "今天是美好的一天 × 3" },
         { id: "r2wake2", t: "伸懶腰，喚醒身體" },
-        { id: "g1a", t: "閉眼眼球暖身：順時針 30 圈 → 逆時針 30 圈（習慣後加做無限符號 ∞）" }
+        // r7：拆成三個各自可勾的子項（Kelvin 決定）。父項沿用 g1a；子項 id 固定為 g1a1／g1a2／g1a3。
+        // 舊紀錄裡只勾了 g1a 的那一天 → 視為三個子項都做過（expandSet 的既有父項規則）。
+        { id: "g1a", t: "閉眼眼球暖身", kids: [
+          { id: "g1a1", t: "順時針轉 × 20" },
+          { id: "g1a2", t: "逆時針轉 × 20" },
+          { id: "g1a3", t: "無限符號 ∞ × 20" }
+        ] }
       ]},
       { title: "下床與盥洗（約 8 分鐘）", items: [
         { id: "r2curtain", t: "拉開窗簾、鋪好被子" },
         { id: "r2brush", t: "刷牙洗臉，同時看著鏡子微笑" },
-        { id: "g2b", t: "洗眼睛（1–2 分鐘）", tm: [T([60, 120])], note: "註：500cc 溫水加約 1 布丁匙粉色玫瑰岩鹽" },
+        { id: "g2b", t: "洗眼睛（1–2 分鐘）", tm: [T([60, 120])], note: "500cc 溫水加約 1 布丁匙粉色玫瑰岩鹽" },
         { id: "r2water", t: "喝水 300cc" }
       ]},
       { title: "身體放鬆與禪定（約 30–35 分鐘）", items: [
@@ -132,7 +138,7 @@
         { id: "r2up", t: "上犬式（5 分鐘）", tm: [T(300)] },
         { id: "r2down", t: "下犬式（5 分鐘）", tm: [T(300)] },
         { id: "r2lie", t: "躺姿雙腳伸直放鬆（5 分鐘）", tm: [T(300)] },
-        { id: "r2sutraAM", t: "讀誦《金剛經》", note: "註：時間充裕時進行，否則移至晚上", pair: "sutra", hint: "早上或晚上擇一，算一次" }
+        { id: "r2sutraAM", t: "讀誦《金剛經》", note: "時間充裕時進行，否則移至晚上", pair: "sutra", hint: "早上或晚上擇一，算一次" }
       ]}
     ]},
     { id: "noon", title: "午安～眼睛做體操", gloss: "眼球重訓與修復（約 15–18 分鐘）", intro: "建議在吃飯前，或飯後休息 15 分鐘再執行。", subs: [
@@ -154,6 +160,15 @@
       ]}
     ]},
     { id: "night", title: "晚安～睡前小整理", gloss: "彈性補強與家務", subs: [
+      // r6 mock：Kelvin 要保留的舊清單項目（舊 id 沿用）。文字逐字照舊清單，只有計時器與「選配」是新加的。
+      { title: "下班後・黃昏（10–15 分）", note: "晚上少做眼球重訓，多做暖身和放鬆", items: [
+        { id: "g5a", t: "黃昏時，如果看得到太陽：用太陽光（紅光）看眼球 5 分鐘，用打 pulse 的方式，遮開、遮開", opt: true, tm: [T(300)], note: "頭要左右轉" },
+        { id: "g5b", t: "暖身：轉頭、轉肩膀、開胸、伸展" },
+        { id: "g5c", t: "穴位：肝經太衝穴、大椎穴、睛明穴、膻中穴", opt: true },
+        { id: "g5d", t: "手指：Finger yoga；大拇指換手指訓練" },
+        { id: "g5e", t: "赤足踩草地——放電、接地氣" },
+        { id: "g5f", t: "洗眼睛（晚上）" }
+      ]},
       { title: "視覺與靜心", items: [
         { id: "g2l", t: "動態視力訓練", kids: [
           { id: "g2l1", t: "上 U 拋球（35 次）" },
@@ -172,12 +187,29 @@
           note: "步驟：馬桶內緣倒清潔劑靜置 2 分鐘 → 刷洗洗手台與鏡面 → 刷洗馬桶內外 → 清理排水孔毛髮並刷洗地板 → 清水沖淨、用刮刀刮乾積水" },
         { id: "r2hang", t: "曬衣服（5–10 分鐘）", tm: [T([300, 600])],
           note: "步驟：洗完盡快取出避免悶臭 → 甩平衣物減少皺摺 → 上衣架（厚重衣物留間距加速晾乾）→ 掛至通風處" }
+      ]},
+      { title: "睡前（5–10 分）", note: "老師課堂提到：不要用枕頭，對頸椎不好", items: [
+        { id: "g6a", t: "熱敷：眼睛疲勞、睡前可以蒸臉、毛巾熱敷眼睛（3 分）", tm: [T(180)] },
+        { id: "g6b", t: "掌敷" },
+        { id: "g6c", t: "躺著擺頭／擺腿" },
+        { id: "g6d", t: "光皂修復：瑜珈大休息式躺平時，閉眼將光皂放在眼睛上方（有的話）", opt: true }
       ]}
     ]}
   ];
-  // 索引：新 id、父子關係、計分單位（選配不計；金剛經早晚同一單位）
-  var NEW_IDS = {}, PARENTS = [], PARENT_OF = {}, UNITS = [];
-  (function () {
+  // r6 mock：「每日飲食小勾選」——獨立小卡，另外計數 x/4，不列入 ROUTINE 的計分單位（完成慶祝不算它）
+  var DEFAULT_DIET = { title: "每日飲食小勾選", items: [
+    { id: "g8a", t: "一份深綠色蔬菜（菠菜、地瓜葉、空心菜…）" },
+    { id: "g8b", t: "一份水果（芭樂、奇異果、藍莓…）" },
+    { id: "g8c", t: "一份堅果或全穀（核桃、糙米…）" },
+    { id: "g8d", t: "少吃油炸、高糖、加工食品" }
+  ] };
+
+  // 索引（r6：依「目前的清單」重建。沒編輯過 → 預設清單；編輯過 → data.routine）：新 id、父子關係、計分單位（選配不計；金剛經早晚同一單位）
+  var ROUTINE, DIET, DIET_IDS, NEW_IDS, PARENTS, PARENT_OF, UNITS, LEGACY_ONLY, REMOVED;
+  function buildIndex(r) {
+    ROUTINE = r.sections; DIET = { id: "diet", title: r.diet.title, items: r.diet.items };
+    NEW_IDS = {}; PARENTS = []; PARENT_OF = {}; UNITS = []; DIET_IDS = {}; LEGACY_ONLY = {}; REMOVED = {};
+    DIET.items.forEach(function (i) { DIET_IDS[i.id] = true; });
     var unitMap = {};
     function walk(list) {
       list.forEach(function (it) {
@@ -190,10 +222,256 @@
       });
     }
     ROUTINE.forEach(function (g) { g.subs.forEach(function (s) { walk(s.items); }); });
-  })();
-  // 舊紀錄裡只存在於舊清單的 id（新清單沒有），會以「舊版清單的打卡」保留顯示
-  var LEGACY_ONLY = {};
-  Object.keys(LEGACY_IDS).forEach(function (k) { if (!NEW_IDS[k]) LEGACY_ONLY[k] = true; });
+    DIET.items.forEach(function (i) { NEW_IDS[i.id] = true; });   // 飲食勾選是新清單的一部分（但不計分）
+    (r.removed || []).forEach(function (x) { if (!NEW_IDS[x.id]) REMOVED[x.id] = x.t; });   // 使用者自己移掉的項目：歷史打勾保留、顯示原本的名字
+    // 舊紀錄裡只存在於舊清單的 id（新清單沒有），會以「舊版清單的打卡」保留顯示
+    Object.keys(LEGACY_IDS).forEach(function (k) { if (!NEW_IDS[k] && !REMOVED[k]) LEGACY_ONLY[k] = true; });
+  }
+  function applyRoutine() { buildIndex(data.routine || defaultRoutineObj()); }
+
+  // ---------- r6：使用者可編輯的清單（data.routine）與變更紀錄（data.routineLog） ----------
+  // data.routine = { version:1, updatedAt:<ms>, sections:[{id,title,gloss,intro?,subs:[{id,title,note?,items:[item]}]}], diet:{title,items:[{id,t}]}, removed:[{id,t,at}] }
+  // item = { id, t, opt?, tm?, note?, hint?, pair?, lines?, steps?, kids? }（id 一旦建立就永遠不變；打勾紀錄只認 id，不認文字）
+  // 沒有 data.routine（從沒編輯過）→ 用程式裡的預設清單 DEFAULT_ROUTINE。
+  var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;      // 20 = 雲端 practice_checks.item_id 的長度上限
+  var LIM = { sections: 6, subs: 12, items: 40, total: 300, kids: 12, tms: 4, segs: 12, lines: 12, steps: 12, diet: 12, removed: 300, log: 200, ops: 40, json: 60000 };
+  function cloneJ(x) { return JSON.parse(JSON.stringify(x)); }
+  function str(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n) : ""; }
+  function secOk(n) { return typeof n === "number" && isFinite(n) && n >= 1 && n <= 21600 && Math.floor(n) === n; }
+  function msOk(n) { return typeof n === "number" && isFinite(n) && n >= 0 && n < 8.64e15; }
+
+  function defaultRoutineObj() {
+    var secs = cloneJ(DEFAULT_ROUTINE);
+    secs.forEach(function (g) { g.subs.forEach(function (s, i) { s.id = g.id + "-" + (i + 1); }); });
+    return { version: 1, updatedAt: 0, sections: secs, diet: cloneJ(DEFAULT_DIET), removed: [] };
+  }
+  function cleanTm(list) {
+    if (!Array.isArray(list)) return undefined;
+    var out = [];
+    list.slice(0, LIM.tms).forEach(function (t) {
+      if (!t || typeof t !== "object") return;
+      var o = { l: str(t.l, 20) };
+      if (Array.isArray(t.seq)) {
+        var seq = [];
+        t.seq.slice(0, LIM.segs).forEach(function (s) { if (Array.isArray(s) && secOk(s[0])) seq.push([s[0], str(s[1], 24)]); });
+        if (!seq.length) return; o.seq = seq;
+      } else if (Array.isArray(t.v)) {
+        if (secOk(t.v[0]) && secOk(t.v[1]) && t.v[0] <= t.v[1]) o.v = [t.v[0], t.v[1]]; else return;
+      } else if (secOk(t.v)) o.v = t.v; else return;
+      out.push(o);
+    });
+    return out.length ? out : undefined;
+  }
+  var G1A_KIDS = [{ id: "g1a1", t: "順時針轉 × 20" }, { id: "g1a2", t: "逆時針轉 × 20" }, { id: "g1a3", t: "無限符號 ∞ × 20" }];
+  function cleanItem(it, used, isKid, cnt) {
+    if (!it || typeof it !== "object" || typeof it.id !== "string" || !ID_RE.test(it.id) || used[it.id]) return null;
+    var t = str(it.t, 200); if (!t || ++cnt.n > LIM.total) return null;
+    used[it.id] = 1;
+    var o = { id: it.id, t: t }, v;
+    if (it.opt) o.opt = true;
+    if ((v = cleanTm(it.tm))) o.tm = v;
+    if ((v = str(it.note, 300))) o.note = v;
+    if (!isKid && it.id === "g1a" && !(Array.isArray(it.kids) && it.kids.length)) {
+      // r7 遷移：第 2 輪存下的自訂清單裡，g1a 還是「一個勾＋三行小標」→ 換成三個子項（小標行拿掉，避免重複顯示）
+      it = Object.assign({}, it, { kids: G1A_KIDS.map(function (k) { return { id: k.id, t: k.t }; }) });
+      delete it.lines;
+    }
+    if ((v = str(it.hint, 100))) o.hint = v;
+    if (typeof it.pair === "string" && ID_RE.test(it.pair)) o.pair = it.pair;
+    if (Array.isArray(it.lines)) { v = it.lines.map(function (x) { return str(x, 120); }).filter(Boolean).slice(0, LIM.lines); if (v.length) o.lines = v; }
+    if (!isKid && Array.isArray(it.steps)) {   // 內建的分段步驟（全身暖身）：編輯器不能改，但要原樣保留
+      v = [];
+      it.steps.slice(0, LIM.steps).forEach(function (s) {
+        if (!s || typeof s !== "object" || !str(s.t, 120)) return;
+        var so = { t: str(s.t, 120) }, d = str(s.d, 300), stm = cleanTm(s.tm);
+        if (d) so.d = d; if (stm) so.tm = stm; v.push(so);
+      });
+      if (v.length) o.steps = v;
+    }
+    if (!isKid && Array.isArray(it.kids)) {
+      v = it.kids.slice(0, LIM.kids).map(function (k) { return cleanItem(k, used, true, cnt); }).filter(Boolean);
+      if (v.length) o.kids = v;
+    }
+    return o;
+  }
+  function cleanRoutine(r) {
+    if (!r || typeof r !== "object" || !Array.isArray(r.sections)) return null;
+    var used = {}, cnt = { n: 0 };
+    var out = { version: 1, updatedAt: msOk(r.updatedAt) ? Math.floor(r.updatedAt) : 0, sections: [], diet: null, removed: [] };
+    r.sections.slice(0, LIM.sections).forEach(function (g) {
+      if (!g || typeof g.id !== "string" || !ID_RE.test(g.id) || used[g.id] || !str(g.title, 60)) return;
+      used[g.id] = 1;
+      var og = { id: g.id, title: str(g.title, 60), gloss: str(g.gloss, 100), subs: [] }, intro = str(g.intro, 200);
+      if (intro) og.intro = intro;
+      (Array.isArray(g.subs) ? g.subs : []).slice(0, LIM.subs).forEach(function (s) {
+        if (!s || typeof s.id !== "string" || !ID_RE.test(s.id) || used[s.id]) return;
+        used[s.id] = 1;
+        var os = { id: s.id, title: str(s.title, 80), items: [] }, n = str(s.note, 200);
+        if (n) os.note = n;
+        (Array.isArray(s.items) ? s.items : []).slice(0, LIM.items).forEach(function (it) { var c = cleanItem(it, used, false, cnt); if (c) os.items.push(c); });
+        og.subs.push(os);
+      });
+      if (og.subs.length) out.sections.push(og);
+    });
+    if (!out.sections.length) return null;
+    var dd = r.diet && typeof r.diet === "object" ? r.diet : DEFAULT_DIET;
+    out.diet = { title: str(dd.title, 40) || DEFAULT_DIET.title, items: [] };
+    (Array.isArray(dd.items) ? dd.items : []).slice(0, LIM.diet).forEach(function (it) {
+      if (!it || typeof it.id !== "string" || !ID_RE.test(it.id) || used[it.id] || !str(it.t, 200)) return;
+      used[it.id] = 1; out.diet.items.push({ id: it.id, t: str(it.t, 200) });
+    });
+    (Array.isArray(r.removed) ? r.removed : []).slice(-LIM.removed).forEach(function (x) {
+      if (x && typeof x.id === "string" && ID_RE.test(x.id) && !used[x.id] && str(x.t, 200)) out.removed.push({ id: x.id, t: str(x.t, 200), at: msOk(x.at) ? x.at : 0 });
+    });
+    return JSON.stringify(out).length > LIM.json ? null : out;
+  }
+  function cleanLog(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {}, out = [];
+    list.forEach(function (e) {
+      if (!e || typeof e !== "object" || typeof e.id !== "string" || !ID_RE.test(e.id) || seen[e.id] || !msOk(e.at)) return;
+      seen[e.id] = 1;
+      var diff = [];
+      (Array.isArray(e.diff) ? e.diff : []).slice(0, LIM.ops).forEach(function (o) {
+        if (!o || typeof o !== "object") return;
+        var c = {};
+        Object.keys(o).slice(0, 8).forEach(function (k) {
+          var v = o[k];
+          if (k.length > 12) return;
+          if (typeof v === "string") c[k] = str(v, 120);
+          else if (typeof v === "boolean" || (typeof v === "number" && isFinite(v))) c[k] = v;
+          else if (Array.isArray(v)) c[k] = v.slice(0, 12).map(function (x) { return str(String(x), 120); });
+        });
+        if (c.op) diff.push(c);
+      });
+      out.push({ id: e.id, at: Math.floor(e.at), summary: str(e.summary, 200), diff: diff });
+    });
+    out.sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); });
+    return out.slice(-LIM.log);
+  }
+  // 合併：清單取 updatedAt 較新的整份（一樣新 → incoming）。輸的那份裡有、贏的那份沒有的項目 id → 記進 removed，歷史打勾還看得到。
+  function routineLabels(r) {
+    var m = {};
+    r.sections.forEach(function (g) { g.subs.forEach(function (s) { s.items.forEach(function (it) { m[it.id] = it.t; (it.kids || []).forEach(function (k) { m[k.id] = k.t; }); }); }); });
+    r.diet.items.forEach(function (i) { m[i.id] = i.t; });
+    return m;
+  }
+  function carryRemoved(prev, next) {
+    var gone = routineLabels(prev), keep = routineLabels(next), out = [], seen = {};
+    (next.removed || []).concat(prev.removed || []).forEach(function (x) { if (!keep[x.id] && !seen[x.id]) { seen[x.id] = 1; out.push(x); } });
+    Object.keys(gone).forEach(function (id) { if (!keep[id] && !seen[id]) { seen[id] = 1; out.push({ id: id, t: gone[id], at: Date.now() }); } });
+    return out.slice(-LIM.removed);
+  }
+  function mergeRoutine(a, b) {
+    if (!a) return b || undefined;
+    if (!b) return a;
+    var win = b.updatedAt >= a.updatedAt ? b : a, lose = win === b ? a : b;
+    var out = cloneJ(win); out.removed = carryRemoved(lose, win);
+    return out;
+  }
+  function mergeLog(a, b) { return cleanLog((a || []).concat(b || [])); }
+
+  // 變更內容：前後兩份清單 → 一串 {op, …}。op：secname / subadd / subdel / subname / subnote / add / del / rename / opt / timer / note / lines / move / reorder / reset
+  function fmtSec(s) { return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+  function tmStr(list) {
+    if (!list || !list.length) return "無";
+    return list.map(function (t) {
+      var v = t.seq ? "連續 " + fmtSec(t.seq.reduce(function (a, s) { return a + s[0]; }, 0)) : Array.isArray(t.v) ? fmtSec(t.v[0]) + "–" + fmtSec(t.v[1]) : fmtSec(t.v);
+      return (t.l ? t.l + " " : "") + v;
+    }).join("、");
+  }
+  function flatten(r) {
+    var m = { items: {}, subs: {}, secs: {}, order: {} };
+    function add(it, subId, subTitle, parent) {
+      m.items[it.id] = { t: it.t, opt: !!it.opt, tm: tmStr(it.tm), note: it.note || "", lines: (it.lines || []).join(" / "), sub: subId, subTitle: subTitle, parent: parent || "" };
+      (m.order[subId] = m.order[subId] || []).push(it.id);
+      (it.kids || []).forEach(function (k) { add(k, subId, subTitle, it.id); });
+    }
+    r.sections.forEach(function (g) {
+      m.secs[g.id] = g.title;
+      g.subs.forEach(function (s) { m.subs[s.id] = { title: s.title, note: s.note || "", sec: g.title }; m.order[s.id] = m.order[s.id] || []; s.items.forEach(function (it) { add(it, s.id, s.title || g.title); }); });
+    });
+    r.diet.items.forEach(function (i) { add(i, "diet", r.diet.title); });
+    return m;
+  }
+  function diffRoutine(prev, next) {
+    var a = flatten(prev), b = flatten(next), ops = [];
+    Object.keys(b.secs).forEach(function (id) { if (a.secs[id] !== undefined && a.secs[id] !== b.secs[id]) ops.push({ op: "secname", id: id, from: a.secs[id], to: b.secs[id] }); });
+    Object.keys(b.subs).forEach(function (id) {
+      if (!a.subs[id]) ops.push({ op: "subadd", id: id, to: b.subs[id].title, in: b.subs[id].sec });
+      else {
+        if (a.subs[id].title !== b.subs[id].title) ops.push({ op: "subname", id: id, from: a.subs[id].title, to: b.subs[id].title });
+        if (a.subs[id].note !== b.subs[id].note) ops.push({ op: "subnote", id: id, t: b.subs[id].title, from: a.subs[id].note, to: b.subs[id].note });
+      }
+    });
+    Object.keys(a.subs).forEach(function (id) { if (!b.subs[id]) ops.push({ op: "subdel", id: id, from: a.subs[id].title }); });
+    Object.keys(b.items).forEach(function (id) {
+      var x = a.items[id], y = b.items[id];
+      if (!x) { ops.push({ op: "add", id: id, t: y.t, in: y.subTitle }); return; }
+      if (x.t !== y.t) ops.push({ op: "rename", id: id, from: x.t, to: y.t });
+      if (x.opt !== y.opt) ops.push({ op: "opt", id: id, t: y.t, to: y.opt });
+      if (x.tm !== y.tm) ops.push({ op: "timer", id: id, t: y.t, from: x.tm, to: y.tm });
+      if (x.note !== y.note) ops.push({ op: "note", id: id, t: y.t, from: x.note, to: y.note });
+      if (x.lines !== y.lines) ops.push({ op: "lines", id: id, t: y.t, from: x.lines, to: y.lines });
+      if (x.sub !== y.sub) ops.push({ op: "move", id: id, t: y.t, from: x.subTitle, to: y.subTitle });
+    });
+    Object.keys(a.items).forEach(function (id) { if (!b.items[id]) ops.push({ op: "del", id: id, t: a.items[id].t }); });
+    Object.keys(b.order).forEach(function (sid) {
+      var pa = (a.order[sid] || []).filter(function (id) { return b.items[id] && b.items[id].sub === sid && a.items[id] && a.items[id].sub === sid; });
+      var pb = b.order[sid].filter(function (id) { return pa.indexOf(id) >= 0; });
+      if (pa.join() !== pb.join()) ops.push({ op: "reorder", id: sid, t: b.subs[sid] ? (b.subs[sid].title || b.subs[sid].sec) : "每日飲食" });
+    });
+    return ops;
+  }
+  function clip(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + "…" : s; }
+  function subName(x) { return clip(String(x || "").replace(/[（(].*$/, "").trim(), 10); }   // 「睡前（5–10 分）」→「睡前」
+  function opText(o) {
+    switch (o.op) {
+      case "reset": return "還原成預設清單";
+      case "secname": return "區段改名：" + clip(o.from, 14) + " → " + clip(o.to, 14);
+      case "subadd": return "新增小節：" + subName(o.to);
+      case "subdel": return "刪除小節：" + subName(o.from);
+      case "subname": return "小節改名：" + subName(o.from) + " → " + subName(o.to);
+      case "subnote": return "小節註：" + subName(o.t) + " → " + clip(o.to || "（無）", 16);
+      case "add": return "新增：" + clip(o.t, 20) + "（放在「" + subName(o.in) + "」）";
+      case "del": return "刪除：" + clip(o.t, 20);
+      case "rename": return "改名：" + clip(o.from, 16) + " → " + clip(o.to, 24);
+      case "opt": return (o.to ? "改成選配：" : "取消選配：") + clip(o.t, 20);
+      case "timer": return "計時 " + clip(o.t, 10) + "：" + o.from + " → " + o.to;
+      case "note": return "註 " + clip(o.t, 10) + "：" + clip(o.to || "（刪除）", 20);
+      case "lines": return "小標 " + clip(o.t, 12) + "：已修改";
+      case "move": return "移動：" + clip(o.t, 14) + " → 「" + subName(o.to) + "」";
+      case "reorder": return "調整順序：「" + subName(o.t) + "」";
+    }
+    return o.op;
+  }
+  function summarize(ops) { var s = ops.slice(0, 3).map(opText).join("；"); if (ops.length > 3) s += "…等 " + ops.length + " 項"; return s.slice(0, 200); }
+
+  function currentRoutine() { return data.routine || defaultRoutineObj(); }
+  function newToken(p) { return p + Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5); }
+  function saveRoutine(next, kind) {
+    var prev = currentRoutine(), cl = cleanRoutine(next);
+    if (!cl) return { ok: false, error: "清單內容不正確，沒有儲存" };
+    var ops = kind === "reset" ? [{ op: "reset" }] : diffRoutine(prev, cl);
+    if (!ops.length) return { ok: true, changed: false };
+    cl.removed = carryRemoved(prev, cl);
+    cl.updatedAt = Math.max(Date.now(), (prev.updatedAt || 0) + 1);
+    data.routine = cl;
+    data.routineLog = cleanLog((data.routineLog || []).concat([{ id: newToken("l"), at: cl.updatedAt, summary: summarize(ops), diff: ops.slice(0, LIM.ops) }]));
+    save(); refreshAll();
+    return { ok: true, changed: true, summary: summarize(ops), count: ops.length };
+  }
+  window.eyeRoutine = {
+    get: function () { return cloneJ(currentRoutine()); },
+    defaults: defaultRoutineObj,
+    isCustom: function () { return !!data.routine; },
+    log: function () { return cloneJ(data.routineLog || []); },
+    newId: newToken,
+    clean: cleanRoutine,
+    save: function (next) { return saveRoutine(next, null); },
+    reset: function () { return saveRoutine(defaultRoutineObj(), "reset"); }
+  };
+
   // 舊的「父項」(g2e 眼外肌、g2g 蝴蝶追視、g2l 動態視力) 打勾 → 視為子項全部做過
   function expandSet(raw) {
     var s = new Set(raw);
@@ -292,6 +570,8 @@
     if (Array.isArray(d.deleted)) {
       out.deleted = Array.from(new Set(d.deleted.filter(function (x) { return typeof x === "string" && x && x.length <= 60; })));
     }
+    var rt = cleanRoutine(d.routine); if (rt) out.routine = rt;                       // r6：自訂清單與變更紀錄（格式與長度限制見 cleanRoutine / cleanLog）
+    var lg = cleanLog(d.routineLog); if (lg.length) out.routineLog = lg;
     return out;
   }
   function newId() { return "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -319,6 +599,8 @@
       if (seen[k]) return;
       seen[k] = true; out.entries.push(e);
     });
+    var mr = mergeRoutine(base.routine, incoming.routine); if (mr) out.routine = mr;           // r6：清單取較新的整份，變更紀錄取聯集（最多 200 筆）
+    var ml = mergeLog(base.routineLog, incoming.routineLog); if (ml.length) out.routineLog = ml;
     return out;
   }
 
@@ -351,7 +633,7 @@
     var raw = checkedSet(ds), set = expandSet(raw), n = 0, any = false, legacyOnly = 0, newOnly = 0;
     UNITS.forEach(function (u) { if (u.some(function (i) { return set.has(i); })) n++; });
     raw.forEach(function (i) {
-      if (NEW_IDS[i] || LEGACY_IDS[i]) any = true;
+      if (NEW_IDS[i] || LEGACY_IDS[i] || REMOVED[i]) any = true;
       if (LEGACY_ONLY[i]) legacyOnly++;
       else if (!LEGACY_IDS[i] && NEW_IDS[i]) newOnly++;
     });
@@ -385,10 +667,16 @@
     if (it.opt) cb.dataset.opt = "1";
     cb.addEventListener("change", onToggle);
     lab.appendChild(cb); lab.appendChild(el("span", "", it.t));
+    if (it.opt) { var oc = el("span", "optchip", "選配"); lab.appendChild(oc); row.classList.add("opt"); }
     row.appendChild(lab);
     var body = el("div", "rbody");
     addTimers(body, it.tm, it.id);
-    if (it.note) body.appendChild(el("p", "note", it.note));
+    if (it.lines && it.lines.length) {            // 小標行：一行一段，永遠顯示（短的、不收進「步驟 ▾」）
+      var ul = el("ul", "steps-sh vis");
+      it.lines.forEach(function (x) { var li = el("li", "sh-step"); li.appendChild(el("span", "sh-tx", x)); ul.appendChild(li); });
+      body.appendChild(ul);
+    }
+    if (it.note) body.appendChild(el("p", "note", /^步驟：/.test(it.note) ? it.note : "註：" + it.note));
     if (it.hint) body.appendChild(el("p", "note hint", it.hint));
     if (it.steps) {
       var st = el("div", "rsteps");
@@ -410,6 +698,18 @@
     return row;
   }
 
+  function renderDiet(set) {
+    var card = el("section", "card group diet"); card.dataset.g = "diet";
+    var h = el("h2", "", DIET.title), c = el("small", "diet-count"); h.appendChild(c); card.appendChild(h);
+    DIET.items.forEach(function (it) {
+      var lab = el("label", "item"), cb = document.createElement("input");
+      cb.type = "checkbox"; cb.dataset.id = it.id; cb.checked = set.has(it.id);
+      cb.addEventListener("change", onToggle);
+      lab.appendChild(cb); lab.appendChild(el("span", "", it.t)); card.appendChild(lab);
+    });
+    return card;
+  }
+
   function renderChecklist() {
     var box = $("checklist");
     box.textContent = "";
@@ -421,20 +721,22 @@
       if (g.intro) card.appendChild(el("p", "note", g.intro));
       g.subs.forEach(function (s) {
         if (s.title) card.appendChild(el("h3", "", s.title));
+        if (s.note) card.appendChild(el("p", "note subnote", s.note));
         s.items.forEach(function (it) { card.appendChild(renderRow(it, set, false)); });
       });
       box.appendChild(card);
     });
-    var old = LEGACY_ORDER.filter(function (i) { return LEGACY_ONLY[i] && raw.has(i); });
+    box.appendChild(renderDiet(set));
+    var old = LEGACY_ORDER.filter(function (i) { return LEGACY_ONLY[i] && raw.has(i); }).concat(Object.keys(REMOVED).filter(function (i) { return raw.has(i); }));
     if (old.length) {
       var card = el("section", "card group legacy"); card.dataset.g = "legacy";
       card.appendChild(el("h3", "", "舊版清單的打卡"));
-      card.appendChild(el("p", "note", "換新清單之前勾選的項目，已保留在你的紀錄裡。"));
+      card.appendChild(el("p", "note", "不在現在清單裡的項目（換清單之前的，或你自己移掉的），已保留在你的紀錄裡。"));
       old.forEach(function (id) {
         var lab = el("label", "item"), cb = document.createElement("input");
         cb.type = "checkbox"; cb.dataset.id = id; cb.checked = true; cb.dataset.legacy = "1";
         cb.addEventListener("change", onToggle);
-        lab.appendChild(cb); lab.appendChild(el("span", "", LEGACY_LABEL[id]));
+        lab.appendChild(cb); lab.appendChild(el("span", "", REMOVED[id] || LEGACY_LABEL[id]));
         card.appendChild(lab);
       });
       box.appendChild(card);
@@ -684,6 +986,8 @@
 
   $("btn-export").addEventListener("click", function () {
     var payload = { app: "eye-yoga-tracker", version: 1, exportedAt: new Date().toISOString(), checks: data.checks, entries: data.entries, deleted: data.deleted };
+    if (data.routine) payload.routine = data.routine;
+    if (data.routineLog && data.routineLog.length) payload.routineLog = data.routineLog;
     if (window.eyeHighlights) payload.highlights = window.eyeHighlights.all();
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob), a = document.createElement("a");
@@ -699,9 +1003,9 @@
   function importText(text) {
     var parsed;
     try { parsed = JSON.parse(text); } catch (e) { throw new Error("這不是有效的 JSON 檔"); }
-    if (!parsed || typeof parsed !== "object" || (parsed.checks === undefined && parsed.entries === undefined)) throw new Error("檔案格式不符，找不到打卡或視力紀錄");
+    if (!parsed || typeof parsed !== "object" || (parsed.checks === undefined && parsed.entries === undefined && parsed.routine === undefined)) throw new Error("檔案格式不符，找不到打卡或視力紀錄");
     var inc = sanitize(parsed);
-    var days0 = Object.keys(data.checks).length, ent0 = data.entries.length;
+    var days0 = Object.keys(data.checks).length, ent0 = data.entries.length, rt0 = data.routine ? data.routine.updatedAt : -1;
     data = mergeData(data, inc);
     var addedDays = Object.keys(data.checks).length - days0, addedEntries = data.entries.length - ent0;
     save();
@@ -711,7 +1015,8 @@
       window.eyeHighlights.merge(parsed.highlights);
       hlMsg = "，螢光筆標記 " + window.eyeHighlights.all().length + " 處（原本 " + before + " 處）";
     }
-    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄" + hlMsg + "。";
+    var rtMsg = (data.routine ? data.routine.updatedAt : -1) !== rt0 ? "，自訂清單已換成備份檔裡較新的版本" : "";
+    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄" + hlMsg + rtMsg + "。";
   }
   $("file-import").addEventListener("change", function (ev) {
     var f = ev.target.files && ev.target.files[0];
@@ -727,7 +1032,7 @@
   });
   window.__eyeImportText = importText; // 供自動測試使用
 
-  function refreshAll() { renderChecklist(); renderSummary(); renderEntries(); renderChart(); }
+  function refreshAll() { applyRoutine(); renderChecklist(); renderSummary(); renderEntries(); renderChart(); }
 
 
   // ---------- 雲端同步（Supabase + Google 登入） ----------
@@ -749,7 +1054,7 @@
     var entries = d.entries.slice().sort(function (a, b) {
       return a.date === b.date ? (a.id < b.id ? -1 : 1) : (a.date < b.date ? -1 : 1);
     });
-    return { app: "eye-yoga-tracker", version: 1, checks: checks, entries: entries, deleted: (d.deleted || []).slice().sort() };
+    return { app: "eye-yoga-tracker", version: 1, checks: checks, entries: entries, deleted: (d.deleted || []).slice().sort(), routine: d.routine || null, routineLog: (d.routineLog || []).map(function (e) { return e.id; }) };
   }
   function sameData(a, b) { return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b)); }
   function clone(d) { return JSON.parse(JSON.stringify(d)); }

@@ -1,0 +1,70 @@
+/* routine-r6.css — 第 2 輪的差異，放在 routine-r5.css 之後（r5 保留）。 */
+
+/* ---------- 步驟：小標樣式（STEP_STYLE = "subhead"） ----------
+   一行一段，前面一顆小念珠，念珠之間一條淡淡的線。字：Klee One；該行有 Klee 沒有的字 → 整行 Huninn（.h-fallback，沿用 r3 規則）。 */
+ul.steps-sh{list-style:none;margin:2px 0 0;padding:0}
+ul.steps-sh .sh-step{position:relative;margin:0;padding:3px 0 3px 20px;line-height:1.55}
+ul.steps-sh .sh-step::before{content:"";position:absolute;left:3px;top:.72em;width:8px;height:8px;border-radius:50%;
+  background:var(--card);border:1.6px solid var(--accent);box-sizing:border-box}
+ul.steps-sh .sh-step:not(:last-child)::after{content:"";position:absolute;left:6.2px;top:calc(.72em + 10px);bottom:-.55em;width:1px;
+  background:color-mix(in srgb,var(--accent) 32%,transparent)}
+ul.steps-sh .sh-tx{display:inline;font-family:var(--serif);font-weight:600;font-size:.9em;color:var(--accent);letter-spacing:.01em}
+ul.steps-sh .sh-tx.h-fallback{font-family:var(--sans)!important;font-weight:400!important;-webkit-text-stroke:.4px currentColor}
+.rsteps .step .note ul.steps-sh .sh-tx{font-size:.92em}
+
+/* 小節開頭的 註 */
+.subnote{margin:2px 6px 6px 22px;color:var(--muted);font-size:.84rem;line-height:1.6}
+.subnote::before{content:"註：";}
+
+/* ---------- 做完的小節收起來後的提示 ---------- */
+.fold-hint{flex:none;font-size:.74rem;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 70%,var(--card));
+  border:1px solid var(--tint-line);border-radius:999px;padding:0 8px;line-height:1.7;white-space:nowrap;-webkit-text-stroke:0;
+  animation:hintin .35s ease-out both}
+.fold-hint[hidden]{display:none}
+.sub.just-folded > h3 .sh{background:color-mix(in srgb,var(--tint) 55%,transparent);transition:background .6s}
+@keyframes hintin{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
+
+/* ---------- 暫停中的 ± ---------- */
+.tm[data-status="paused"]:not([data-seq="1"]) .tm-adj{display:inline-flex;width:30px;color:var(--muted)}
+.tm[data-status="paused"]:not([data-seq="1"]){padding:0 3px}
+
+/* ---------- 常駐 toast：輕柔的呼吸光 ---------- */
+.toasts .toast{position:relative;border-color:var(--pill-line);animation:toastin .34s cubic-bezier(.34,1.4,.64,1) both, breathe 3.2s ease-in-out .4s infinite}
+.toasts .toast .t-tx{line-height:1.4}
+@keyframes breathe{
+  0%,100%{box-shadow:var(--dock-shadow),0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}
+  50%{box-shadow:var(--dock-shadow),0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent),0 0 18px 2px color-mix(in srgb,var(--accent) 28%,transparent)}}
+@media (prefers-reduced-motion:reduce){
+  .toasts .toast{animation:none;box-shadow:var(--dock-shadow),0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+  .fold-hint{animation:none}
+}
+
+/* ---------- 選配 ---------- */
+.optchip{flex:none;align-self:center;margin-left:2px;font-size:.7rem;line-height:1;padding:3px 7px;border-radius:999px;
+  border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap;background:transparent}
+.row.opt .item input:not(:checked){border-style:dashed;border-color:color-mix(in srgb,var(--line-strong) 80%,transparent);opacity:.85}
+.row.opt .item > span{color:var(--text)}
+
+/* ---------- 每日飲食小勾選 ---------- */
+.card.diet{background:color-mix(in srgb,var(--matcha) 62%,var(--card));border-color:var(--matcha-line);padding:12px 14px 6px}
+.card.diet h2{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:1rem;color:var(--matcha-ink)}
+.card.diet h2::before{content:"";display:block;flex:none;width:26px;height:26px;background:var(--matcha-ink);
+  -webkit-mask:url(img/ill/g4-rice-bowl.svg) center/contain no-repeat;mask:url(img/ill/g4-rice-bowl.svg) center/contain no-repeat}
+.card.diet .diet-count{margin-left:auto;font-family:var(--sans);font-size:.8rem;color:var(--matcha-ink);background:var(--card);
+  border:1px solid var(--matcha-line);border-radius:999px;padding:0 10px;font-variant-numeric:tabular-nums;-webkit-text-stroke:0}
+.card.diet .item{min-height:44px;padding:7px 2px;gap:12px;font-size:.95rem}
+.card.diet .item input{width:22px;height:22px}
+.card.diet .item + .item{border-top:1px solid color-mix(in srgb,var(--matcha-line) 70%,transparent)}
+
+/* 修正：「選配」是 <span>，會吃到 .item span{flex:1} 被拉寬 → 固定不伸縮 */
+.item .optchip{flex:none;align-self:flex-start;margin-top:.45em}
+
+/* 暫停中的 ±：順序改成 − [環] mm:ss + ↺ */
+.tm .tm-minus{order:1}.tm .tm-go{order:2}.tm .tm-pause{order:3}.tm-time{order:4}.tm .tm-plus{order:5}.tm .tm-reset{order:6}
+.tm-l{order:0}.tm-steps,.tm-seg{order:7}
+.tm[data-status="paused"]:not([data-seq="1"]) .tm-minus{margin-left:2px}
+
+/* ---------- 永遠顯示的小標行（例如 閉眼眼球暖身 的三行） ---------- */
+ul.steps-sh.vis{margin:0 0 4px 2px}
+ul.steps-sh.vis .sh-tx{white-space:nowrap}
+.rbody>ul.steps-sh.vis{order:2;flex:1 1 calc(100% - 44px);margin:-2px 0 8px 44px}   /* 小標行佔滿列寬（縮排對齊文字），不被右邊的計時鈕擠到旁邊 */
