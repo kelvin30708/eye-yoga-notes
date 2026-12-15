@@ -2,7 +2,7 @@
   "use strict";
 
   // ---------- 清單內容（取自 每日練習.md） ----------
-  var GROUPS = [
+  var LEGACY_GROUPS = [
     { id: "g1", title: "起床、還躺在床上", time: "1–2 分", items: [
       ["g1a", "閉眼繞順時針 30 圈"],
       ["g1b", "閉眼繞逆時針 30 圈"],
@@ -87,13 +87,126 @@
     (g.subs || []).forEach(function (s) { s.items.forEach(function (i) { out.push(i); }); });
     return out;
   }
-  function itemsForDate(ds) {
+  function legacyItemsForDate(ds) {
     var we = isWeekend(ds), ids = [];
-    GROUPS.forEach(function (g) {
+    LEGACY_GROUPS.forEach(function (g) {
       if (g.weekend && !we) return;
       groupItems(g).forEach(function (i) { ids.push(i[0]); });
     });
     return ids;
+  }
+  // 舊版清單（LEGACY_GROUPS）只用來保留歷史：舊 id 仍可被辨認、計入統計與日曆。
+  var LEGACY_IDS = {}, LEGACY_LABEL = {}, LEGACY_ORDER = [];
+  LEGACY_GROUPS.forEach(function (g) {
+    groupItems(g).forEach(function (i) { LEGACY_IDS[i[0]] = true; LEGACY_LABEL[i[0]] = i[1]; LEGACY_ORDER.push(i[0]); });
+  });
+
+  // ---------- 新版每日流程（早安／午安／晚安） ----------
+  // tm：計時器清單。T(秒或[最短,最長], 標籤)；Q([[秒,段名],…], 標籤) 是依序進行、每段結束敲一聲的連續計時。
+  function T(v, l) { return { v: v, l: l || "" }; }
+  function Q(a, l) { return { seq: a, l: l || "" }; }
+  var ROUTINE = [
+    { id: "morning", title: "早安～身心醒過來", gloss: "喚醒、盥洗與禪定（約 40–45 分鐘）", subs: [
+      { title: "床上喚醒（約 3 分鐘）", items: [
+        { id: "r2wake1", t: "說三次：「今天是美好的一天」" },
+        { id: "r2wake2", t: "伸懶腰，喚醒身體" },
+        { id: "g1a", t: "閉眼眼球暖身：順時針 30 圈 → 逆時針 30 圈（習慣後加做無限符號 ∞）" }
+      ]},
+      { title: "下床與盥洗（約 8 分鐘）", items: [
+        { id: "r2curtain", t: "拉開窗簾、鋪好被子" },
+        { id: "r2brush", t: "刷牙洗臉，同時看著鏡子微笑" },
+        { id: "g2b", t: "洗眼睛（1–2 分鐘）", tm: [T([60, 120])], note: "註：500cc 溫水加約 1 布丁匙粉色玫瑰岩鹽" },
+        { id: "r2water", t: "喝水 300cc" }
+      ]},
+      { title: "身體放鬆與禪定（約 30–35 分鐘）", items: [
+        { id: "g2a", t: "全身暖身（2–3 分鐘）",
+          tm: [Q([[30, "轉頭"], [30, "轉肩膀"], [30, "開胸"], [15, "伸展：往上拉長脊椎"], [15, "伸展：往左側彎"], [15, "伸展：往右側彎"], [15, "伸展：放下、放鬆背部"]], "全程")],
+          steps: [
+            { t: "轉頭（30 秒）", d: "上下點頭、左右轉頭各 5 次，再順／逆時針慢轉各 3 圈", tm: [T(30)] },
+            { t: "轉肩膀（30 秒）", d: "雙手自然垂放或輕搭肩膀，向前、向後繞大圈各 10 次", tm: [T(30)] },
+            { t: "開胸（30 秒）", d: "雙手在背後十指交扣往後拉，挺胸、肩胛骨夾緊，深呼吸 3 次", tm: [T(30)] },
+            { t: "上下左右側面伸展（60 秒）", d: "雙手十指交扣往上伸直拉長脊椎（15 秒）→ 往左、右側彎各停留 15 秒 → 雙手放下、微彎腰垂手放鬆背部（15 秒）",
+              tm: [Q([[15, "往上拉長脊椎"], [15, "往左側彎"], [15, "往右側彎"], [15, "放下、放鬆背部"]], "")] }
+          ] },
+        { id: "r2sit", t: "靜坐（15 分鐘）", tm: [T(900)] },
+        { id: "r2up", t: "上犬式（5 分鐘）", tm: [T(300)] },
+        { id: "r2down", t: "下犬式（5 分鐘）", tm: [T(300)] },
+        { id: "r2lie", t: "躺姿雙腳伸直放鬆（5 分鐘）", tm: [T(300)] },
+        { id: "r2sutraAM", t: "讀誦《金剛經》", note: "註：時間充裕時進行，否則移至晚上", pair: "sutra", hint: "早上或晚上擇一，算一次" }
+      ]}
+    ]},
+    { id: "noon", title: "午安～眼睛做體操", gloss: "眼球重訓與修復（約 15–18 分鐘）", intro: "建議在吃飯前，或飯後休息 15 分鐘再執行。", subs: [
+      { title: "", items: [
+        { id: "g2c", t: "頭部、眼周穴道按摩；輕敲／按摩頭部（1–2 分鐘）", tm: [T([60, 120])] },
+        { id: "g2d", t: "掌敷休息（2 分鐘）", tm: [T(120)] },
+        { id: "g2e", t: "眼外肌訓練（3 分鐘）", tm: [Q([[90, "米字移動"], [90, "繞螺旋"]], "全程")], kids: [
+          { id: "g2e1", t: "米字移動（1.5 分鐘）", tm: [T(90)] },
+          { id: "g2e2", t: "繞螺旋（1.5 分鐘）", tm: [T(90)] }
+        ] },
+        { id: "g2f", t: "眼內肌訓練：遠近焦點移動（1 分鐘）", tm: [T(60)] },
+        { id: "g2g", t: "蝴蝶追視", kids: [
+          { id: "g2g1", t: "上下左右 N 字移動（1.5 分鐘）", tm: [T(90)] },
+          { id: "g2g2", t: "遠近繞圈（2 分鐘）", tm: [T(120)] }
+        ] },
+        { id: "g2h", t: "看模糊目標：找微模糊目標輕鬆看，找到能看清的角度後順、逆時針轉動（2 分鐘）", tm: [T(120)] },
+        { id: "g2m", t: "單眼訓練：上述重訓搭配眼罩遮單眼練習，強化弱勢眼（選配）", opt: true },
+        { id: "g2i", t: "冷敷來幫助眼睛修復（2 分鐘）", tm: [T(120)] }
+      ]}
+    ]},
+    { id: "night", title: "晚安～睡前小整理", gloss: "彈性補強與家務", subs: [
+      { title: "視覺與靜心", items: [
+        { id: "g2l", t: "動態視力訓練", kids: [
+          { id: "g2l1", t: "上 U 拋球（35 次）" },
+          { id: "g2l2", t: "下 V 丟球（35 次）" }
+        ] },
+        { id: "r2sutraPM", t: "讀誦《金剛經》（若早上未完成）", pair: "sutra", hint: "早上或晚上擇一，算一次" }
+      ]},
+      { title: "家務清潔（依省時動線排列，實際動手約 35–55 分鐘）", items: [
+        { id: "r2wash", t: "洗衣服（操作 5 分鐘，洗衣機運轉約 40–50 分鐘）", tm: [T(300, "操作"), T([2400, 3000], "洗衣機運轉")],
+          note: "步驟：貼身或易勾紗衣物裝洗衣袋 → 放入洗衣機並倒入洗衣精 → 啟動標準洗程（建議回家先按，利用運轉時間做其他清潔）" },
+        { id: "r2sweep", t: "掃地（5–10 分鐘）", tm: [T([300, 600])],
+          note: "步驟：先收起地上雜物與電線 → 由房間最內側往門口掃，加強牆角與床底 → 集中灰塵毛髮倒入垃圾桶" },
+        { id: "r2mop", t: "拖地（10–15 分鐘）", tm: [T([600, 900])],
+          note: "步驟：準備清水或稀釋地板清潔劑 → 拖把擰至微濕不滴水 → 由內往外以「Z 字形」拖過 → 開窗或開電風扇通風吹乾" },
+        { id: "r2toilet", t: "洗廁所（10–15 分鐘）", tm: [T([600, 900]), T(120, "馬桶靜置")],
+          note: "步驟：馬桶內緣倒清潔劑靜置 2 分鐘 → 刷洗洗手台與鏡面 → 刷洗馬桶內外 → 清理排水孔毛髮並刷洗地板 → 清水沖淨、用刮刀刮乾積水" },
+        { id: "r2hang", t: "曬衣服（5–10 分鐘）", tm: [T([300, 600])],
+          note: "步驟：洗完盡快取出避免悶臭 → 甩平衣物減少皺摺 → 上衣架（厚重衣物留間距加速晾乾）→ 掛至通風處" }
+      ]}
+    ]}
+  ];
+  // 索引：新 id、父子關係、計分單位（選配不計；金剛經早晚同一單位）
+  var NEW_IDS = {}, PARENTS = [], PARENT_OF = {}, UNITS = [];
+  (function () {
+    var unitMap = {};
+    function walk(list) {
+      list.forEach(function (it) {
+        NEW_IDS[it.id] = true;
+        if (it.kids) { PARENTS.push(it); PARENT_OF[it.id] = it; walk(it.kids); return; }
+        if (it.opt) return;
+        var k = it.pair || it.id;
+        if (!unitMap[k]) { unitMap[k] = []; UNITS.push(unitMap[k]); }
+        unitMap[k].push(it.id);
+      });
+    }
+    ROUTINE.forEach(function (g) { g.subs.forEach(function (s) { walk(s.items); }); });
+  })();
+  // 舊紀錄裡只存在於舊清單的 id（新清單沒有），會以「舊版清單的打卡」保留顯示
+  var LEGACY_ONLY = {};
+  Object.keys(LEGACY_IDS).forEach(function (k) { if (!NEW_IDS[k]) LEGACY_ONLY[k] = true; });
+  // 舊的「父項」(g2e 眼外肌、g2g 蝴蝶追視、g2l 動態視力) 打勾 → 視為子項全部做過
+  function expandSet(raw) {
+    var s = new Set(raw);
+    PARENTS.forEach(function (p) {
+      if (s.has(p.id) && !p.kids.some(function (k) { return s.has(k.id); })) p.kids.forEach(function (k) { s.add(k.id); });
+    });
+    return s;
+  }
+  function normalizeSet(s) {
+    PARENTS.forEach(function (p) {
+      if (p.kids.every(function (k) { return s.has(k.id); })) s.add(p.id); else s.delete(p.id);
+    });
+    return s;
   }
 
   // ---------- 日期工具 ----------
@@ -235,9 +348,19 @@
 
   function checkedSet(ds) { return new Set(data.checks[ds] || []); }
   function dayStats(ds) {
-    var ids = itemsForDate(ds), set = checkedSet(ds), n = 0;
-    ids.forEach(function (i) { if (set.has(i)) n++; });
-    return { done: n, total: ids.length, any: n > 0 };
+    var raw = checkedSet(ds), set = expandSet(raw), n = 0, any = false, legacyOnly = 0, newOnly = 0;
+    UNITS.forEach(function (u) { if (u.some(function (i) { return set.has(i); })) n++; });
+    raw.forEach(function (i) {
+      if (NEW_IDS[i] || LEGACY_IDS[i]) any = true;
+      if (LEGACY_ONLY[i]) legacyOnly++;
+      else if (!LEGACY_IDS[i] && NEW_IDS[i]) newOnly++;
+    });
+    if (legacyOnly && !newOnly) { // 換新清單前的舊紀錄：用舊清單的項目數算進度
+      var ids = legacyItemsForDate(ds), d = 0;
+      ids.forEach(function (i) { if (raw.has(i)) d++; });
+      return { done: d, total: ids.length, any: true, legacy: true };
+    }
+    return { done: n, total: UNITS.length, any: any };
   }
   function levelOf(ds) {
     var s = dayStats(ds);
@@ -247,39 +370,86 @@
     return 1;
   }
 
+  function addTimers(host, list, base) {
+    if (!list || !window.EYTimer) return;
+    var wrap = el("div", "tms");
+    list.forEach(function (tm, i) {
+      wrap.appendChild(window.EYTimer.make({ key: base + ":" + i, l: tm.l, v: tm.v, seq: tm.seq }));
+    });
+    host.appendChild(wrap);
+  }
+  function renderRow(it, set, nested) {
+    var row = el("div", "row" + (nested ? " nest" : "")); row.dataset.id = it.id;
+    var lab = el("label", "item"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.dataset.id = it.id; cb.checked = set.has(it.id);
+    if (it.opt) cb.dataset.opt = "1";
+    cb.addEventListener("change", onToggle);
+    lab.appendChild(cb); lab.appendChild(el("span", "", it.t));
+    row.appendChild(lab);
+    var body = el("div", "rbody");
+    addTimers(body, it.tm, it.id);
+    if (it.note) body.appendChild(el("p", "note", it.note));
+    if (it.hint) body.appendChild(el("p", "note hint", it.hint));
+    if (it.steps) {
+      var st = el("div", "rsteps");
+      it.steps.forEach(function (s, si) {
+        var d = el("div", "step");
+        d.appendChild(el("div", "st", s.t));
+        addTimers(d, s.tm, it.id + ".s" + si);
+        if (s.d) d.appendChild(el("p", "note", s.d));
+        st.appendChild(d);
+      });
+      body.appendChild(st);
+    }
+    if (body.childNodes.length) row.appendChild(body);
+    if (it.kids) {
+      var kids = el("div", "kids");
+      it.kids.forEach(function (k) { kids.appendChild(renderRow(k, set, true)); });
+      row.appendChild(kids);
+    }
+    return row;
+  }
+
   function renderChecklist() {
     var box = $("checklist");
     box.textContent = "";
-    var set = checkedSet(selDate), we = isWeekend(selDate);
-    GROUPS.forEach(function (g) {
-      if (g.weekend && !we) return;
+    var raw = checkedSet(selDate), set = normalizeSet(expandSet(raw));
+    ROUTINE.forEach(function (g) {
       var card = el("section", "card group"); card.dataset.g = g.id;
-      var h = el("h2", "", g.title);
-      if (g.time) h.appendChild(el("small", "", g.time));
-      card.appendChild(h);
+      card.appendChild(el("h2", "", g.title));
+      card.appendChild(el("p", "gloss", g.gloss));
       if (g.intro) card.appendChild(el("p", "note", g.intro));
-      function addItems(list) {
-        list.forEach(function (it) {
-          var lab = el("label", "item");
-          var cb = document.createElement("input");
-          cb.type = "checkbox"; cb.dataset.id = it[0]; cb.checked = set.has(it[0]);
-          cb.addEventListener("change", onToggle);
-          lab.appendChild(cb); lab.appendChild(el("span", "", it[1]));
-          card.appendChild(lab);
-        });
-      }
-      if (g.items) addItems(g.items);
-      (g.subs || []).forEach(function (s) { card.appendChild(el("h3", "", s.title)); addItems(s.items); });
-      if (g.outro) card.appendChild(el("p", "note", g.outro));
+      g.subs.forEach(function (s) {
+        if (s.title) card.appendChild(el("h3", "", s.title));
+        s.items.forEach(function (it) { card.appendChild(renderRow(it, set, false)); });
+      });
       box.appendChild(card);
     });
+    var old = LEGACY_ORDER.filter(function (i) { return LEGACY_ONLY[i] && raw.has(i); });
+    if (old.length) {
+      var card = el("section", "card group legacy"); card.dataset.g = "legacy";
+      card.appendChild(el("h3", "", "舊版清單的打卡"));
+      card.appendChild(el("p", "note", "換新清單之前勾選的項目，已保留在你的紀錄裡。"));
+      old.forEach(function (id) {
+        var lab = el("label", "item"), cb = document.createElement("input");
+        cb.type = "checkbox"; cb.dataset.id = id; cb.checked = true; cb.dataset.legacy = "1";
+        cb.addEventListener("change", onToggle);
+        lab.appendChild(cb); lab.appendChild(el("span", "", LEGACY_LABEL[id]));
+        card.appendChild(lab);
+      });
+      box.appendChild(card);
+    }
   }
 
   function onToggle(ev) {
-    var id = ev.target.dataset.id, cur = new Set(data.checks[selDate] || []);
-    if (ev.target.checked) cur.add(id); else cur.delete(id);
-    if (cur.size) data.checks[selDate] = Array.from(cur); else delete data.checks[selDate];
+    var id = ev.target.dataset.id, on = ev.target.checked, set = expandSet(checkedSet(selDate));
+    var p = PARENT_OF[id];
+    if (p) p.kids.forEach(function (k) { if (on) set.add(k.id); else set.delete(k.id); });
+    if (on) set.add(id); else set.delete(id);
+    normalizeSet(set);
+    if (set.size) data.checks[selDate] = Array.from(set); else delete data.checks[selDate];
     save();
+    document.querySelectorAll("#checklist input[data-id]").forEach(function (i) { if (!i.dataset.legacy) i.checked = set.has(i.dataset.id); });
     renderSummary();
   }
 
@@ -304,7 +474,8 @@
       L.textContent = ""; L.appendChild(document.createTextNode(t.slice(0, i)));
       var sp = document.createElement("span"); sp.className = "dow"; sp.textContent = t.slice(i); L.appendChild(sp);
     })();
-    $("day-count").textContent = "已完成 " + s.done + " / " + s.total + " 項";
+    $("view-today").dataset.complete = (!s.legacy && s.total && s.done === s.total) ? "1" : "";
+    $("day-count").textContent = "已完成 " + s.done + " / " + s.total + " 項" + (s.legacy ? "（舊版清單）" : "");
     $("day-bar").style.width = (s.total ? Math.round(s.done / s.total * 100) : 0) + "%";
     $("day-today").hidden = selDate === today();
     var st = streaks();

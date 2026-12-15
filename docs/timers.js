@@ -1,0 +1,209 @@
+/* timers.js — 每項練習的倒數計時 ＋ 引磬（用 Web Audio 合成，不用音檔）。
+   對外：window.EYTimer = { make(spec), mountBar(el), test() }。計時器不會自動勾選項目。 */
+(function () {
+  "use strict";
+  var LS = "eyeyoga.timers.v1", MUTE = "eyeyoga.bell";
+  var muted = false;
+  try { muted = localStorage.getItem(MUTE) === "off"; } catch (e) {}
+
+  // ---------- 引磬：幾個不和諧泛音＋各自指數衰減（約 5.5 秒），每個泛音配一個略偏的振盪器做出微微的「嗡～」 ----------
+  var F0 = 1020;
+  var PARTIALS = [[1, 1, 5.5], [2.71, 0.5, 3.6], [5.16, 0.28, 2.2], [8.24, 0.12, 1.2]]; // [頻率倍數, 振幅, 衰減秒]
+  var AC = null, unlocked = false;
+  function getCtx() {
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { AC = new C(); } catch (e) { return null; }
+    }
+    return AC;
+  }
+  function unlock() {                                       // iOS：第一次點擊時解鎖；之後被系統中斷也會再 resume
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    var c = getCtx(); if (!c) return;
+    if (c.state !== "running" && c.resume) { try { c.resume().catch(function () {}); } catch (e) {} }
+    if (!unlocked) {
+      try { var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlocked = true; } catch (e) {}
+    }
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, { capture: true, passive: true }); });
+
+  function makeBus(c) {
+    var master = c.createGain(); master.gain.value = 0.3;
+    var comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.25;
+    master.connect(comp); comp.connect(c.destination);
+    return master;
+  }
+  function strike(c, dest, t0, vel) {
+    PARTIALS.forEach(function (p) {
+      [0, 1].forEach(function (k) {
+        var o = c.createOscillator(), g = c.createGain(), end = t0 + p[2];
+        o.type = "sine"; o.frequency.value = F0 * p[0] + (k ? 1.8 * p[0] : 0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vel * p[1] * 0.5, t0 + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, end);
+        o.connect(g); g.connect(dest); o.start(t0); o.stop(end + 0.05);
+      });
+    });
+    var n = Math.floor(c.sampleRate * 0.03), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var ns = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain();
+    ns.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 3400; bp.Q.value = 1.2; ng.gain.value = vel * 0.35;
+    ns.connect(bp); bp.connect(ng); ng.connect(dest); ns.start(t0);
+  }
+  var bus = null;
+  function ring(times) {
+    if (muted) return;
+    var c = getCtx(); if (!c) return;
+    if (c.state !== "running" && c.resume) { try { c.resume().catch(function () {}); } catch (e) {} }
+    if (!bus || bus.context !== c) bus = makeBus(c);
+    var t = c.currentTime + 0.03;
+    for (var i = 0; i < (times || 1); i++) strike(c, bus, t + i * 1.2, i ? 0.8 : 1);
+  }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  // 離線渲染一次，回傳峰值／各秒 RMS，方便檢查不爆音、衰減約 5 秒
+  function test() {
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var sr = 44100, oc = new OC(1, sr * 7, sr), b = makeBus(oc); strike(oc, b, 0.05, 1);
+    return oc.startRendering().then(function (buf) {
+      var d = buf.getChannelData(0), peak = 0, rms = [];
+      for (var s = 0; s < 7; s++) { var sum = 0; for (var i = s * sr; i < (s + 1) * sr; i++) { sum += d[i] * d[i]; if (Math.abs(d[i]) > peak) peak = Math.abs(d[i]); } rms.push(+Math.sqrt(sum / sr).toFixed(4)); }
+      return { peak: +peak.toFixed(3), rmsPerSecond: rms };
+    });
+  }
+
+  // ---------- 計時狀態 ----------
+  var reg = {}, saved = {}, ticker = 0, wl = null;
+  try { saved = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { saved = {}; }
+  function dayStr() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function persist() {
+    var o = {};
+    Object.keys(reg).forEach(function (k) {
+      var s = reg[k];
+      if (s.status === "idle" && s.cur === s.lo) return;
+      o[k] = { status: s.status, base: s.base, at: s.at, fired: s.fired, cur: s.cur, day: s.day || dayStr() };
+    });
+    try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {}
+  }
+  function bounds(s) { // 每個「結束點」（毫秒）
+    if (s.seq) { var t = 0; return s.seq.map(function (x) { t += x[0] * 1000; return t; }); }
+    return [s.cur * 1000];
+  }
+  function totalMs(s) { var b = bounds(s); return b[b.length - 1]; }
+  function elapsed(s) { return s.base + (s.status === "running" ? Date.now() - s.at : 0); }
+  function stepOf(s) { return (s.hi - s.lo) <= 180 ? 30 : 60; }
+  function fmt(sec) { sec = Math.max(0, Math.ceil(sec)); var m = Math.floor(sec / 60), r = sec % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+
+  function getState(spec) {
+    var s = reg[spec.key];
+    if (s) return s;
+    var lo, hi;
+    if (spec.seq) { lo = hi = spec.seq.reduce(function (a, x) { return a + x[0]; }, 0); }
+    else if (Array.isArray(spec.v)) { lo = spec.v[0]; hi = spec.v[1]; } else { lo = hi = spec.v; }
+    s = reg[spec.key] = { key: spec.key, seq: spec.seq || null, lo: lo, hi: hi, cur: lo, status: "idle", base: 0, at: 0, fired: 0, els: [], day: "" };
+    var sv = saved[spec.key];
+    if (sv && sv.day === dayStr()) {
+      s.status = sv.status; s.base = sv.base || 0; s.at = sv.at || 0; s.fired = sv.fired || 0; s.day = sv.day;
+      if (!s.seq && sv.cur >= lo && sv.cur <= hi) s.cur = sv.cur;
+      if (s.status === "running" && elapsed(s) >= totalMs(s)) { s.status = "done"; s.base = totalMs(s); s.fired = bounds(s).length; }
+    }
+    return s;
+  }
+
+  function syncWake() {
+    var any = Object.keys(reg).some(function (k) { return reg[k].status === "running"; });
+    if (any && !wl && navigator.wakeLock && document.visibilityState === "visible") {
+      navigator.wakeLock.request("screen").then(function (l) { wl = l; l.addEventListener("release", function () { wl = null; }); }).catch(function () {});
+    } else if (!any && wl) { try { wl.release(); } catch (e) {} wl = null; }
+  }
+  function ensureTicker() {
+    var any = Object.keys(reg).some(function (k) { return reg[k].status === "running"; });
+    if (any && !ticker) ticker = setInterval(tick, 250);
+    if (!any && ticker) { clearInterval(ticker); ticker = 0; }
+    syncWake();
+  }
+  function tick() {
+    var changed = false;
+    Object.keys(reg).forEach(function (k) {
+      var s = reg[k]; if (s.status !== "running") return;
+      var el = elapsed(s), b = bounds(s), n = 0;
+      b.forEach(function (x) { if (x <= el) n++; });
+      if (n > s.fired) {
+        var fin = n >= b.length;
+        s.fired = n; changed = true;
+        if (fin) { s.status = "done"; s.base = totalMs(s); ring(s.seq ? 2 : 1); buzz([200, 100, 200, 100, 400]); }
+        else { ring(1); buzz(200); }
+      }
+    });
+    Object.keys(reg).forEach(function (k) { reg[k].els = reg[k].els.filter(function (e) { return e.isConnected; }); paint(reg[k]); });
+    if (changed) { persist(); ensureTicker(); }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { tick(); syncWake(); } });
+
+  function act(s, what) {
+    if (what === "go") { s.status = "running"; s.at = Date.now(); s.base = 0; s.fired = 0; s.day = dayStr(); unlock(); }
+    else if (what === "pause") {
+      if (s.status === "running") { s.base = elapsed(s); s.status = "paused"; }
+      else if (s.status === "paused") { s.at = Date.now(); s.status = "running"; unlock(); }
+    }
+    else if (what === "reset") { s.status = "idle"; s.base = 0; s.fired = 0; }
+    else if (what === "minus") { s.cur = Math.max(s.lo, s.cur - stepOf(s)); }
+    else if (what === "plus") { s.cur = Math.min(s.hi, s.cur + stepOf(s)); }
+    persist(); paint(s); ensureTicker();
+  }
+
+  function paint(s) {
+    s.els.forEach(function (box) {
+      var q = function (c) { return box.querySelector("." + c); };
+      var total = totalMs(s) / 1000, el = elapsed(s) / 1000, rem = total - el;
+      box.dataset.status = s.status;
+      q("tm-go").textContent = "▶ " + fmt(s.cur) + (s.seq ? "" : "");
+      var st = stepOf(s), lab = st === 30 ? "30秒" : "1分";
+      q("tm-minus").textContent = "−" + lab; q("tm-plus").textContent = "+" + lab;
+      q("tm-minus").disabled = s.cur <= s.lo; q("tm-plus").disabled = s.cur >= s.hi;
+      q("tm-time").textContent = s.status === "done" ? "時間到" : fmt(rem);
+      q("tm-pause").textContent = s.status === "paused" ? "繼續" : "暫停";
+      var sg = q("tm-seg");
+      if (s.seq && (s.status === "running" || s.status === "paused")) {
+        var b = bounds(s), i = 0; while (i < b.length - 1 && b[i] / 1000 <= el) i++;
+        var segRem = b[i] / 1000 - el;
+        sg.textContent = "第 " + (i + 1) + "／" + b.length + " 段・" + s.seq[i][1] + "・本段剩 " + fmt(segRem);
+      } else sg.textContent = "";
+    });
+  }
+
+  function mk(tag, cls, txt, aria) { var e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; if (tag === "button") e.type = "button"; if (aria) e.setAttribute("aria-label", aria); return e; }
+  function make(spec) {
+    var s = getState(spec), box = mk("div", "tm");
+    if (spec.l) box.appendChild(mk("span", "tm-l", spec.l));
+    var range = !spec.seq && s.hi > s.lo;
+    box.dataset.range = range ? "1" : "0";
+    var minus = mk("button", "tm-adj tm-minus", "", "減少時間"), go = mk("button", "tm-go", "", "開始倒數"), plus = mk("button", "tm-adj tm-plus", "", "增加時間");
+    var time = mk("span", "tm-time"); time.setAttribute("role", "timer");
+    var pause = mk("button", "tm-pause", "暫停"), reset = mk("button", "tm-reset", "重設", "重設計時");
+    var seg = mk("span", "tm-seg"); seg.setAttribute("aria-live", "off");
+    [minus, go, plus, time, pause, reset, seg].forEach(function (e) { box.appendChild(e); });
+    minus.addEventListener("click", function () { act(s, "minus"); });
+    plus.addEventListener("click", function () { act(s, "plus"); });
+    go.addEventListener("click", function () { act(s, "go"); });
+    pause.addEventListener("click", function () { act(s, "pause"); });
+    reset.addEventListener("click", function () { act(s, "reset"); });
+    s.els.push(box); paint(s); ensureTicker();
+    return box;
+  }
+
+  function mountBar(host) {
+    host.textContent = "";
+    var b = mk("button", "bell-test", "🔔 試聽引磬");
+    var lab = document.createElement("label"); lab.className = "bell-mute";
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = muted;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" 靜音（只用震動與畫面提示）"));
+    b.addEventListener("click", function () { unlock(); var was = muted; muted = false; ring(1); muted = was; });
+    cb.addEventListener("change", function () { muted = cb.checked; try { localStorage.setItem(MUTE, muted ? "off" : "on"); } catch (e) {} });
+    host.appendChild(b); host.appendChild(lab);
+  }
+
+  window.EYTimer = { make: make, mountBar: mountBar, test: test, _reg: reg };
+  var host = document.getElementById("bellbar"); if (host) mountBar(host);
+})();

@@ -1,0 +1,61 @@
+/* routine-r4.css — 新版每日流程（早安／午安／晚安）、計時器、引磬列。放在 zen-r3.css 之後。 */
+/* 標題：小豆（吉祥物）圖示＋柔和圓角底色；副標是 Kelvin 原本的標題文字 */
+.group[data-g="morning"]{--ill:url(img/ill/mascot.svg);--tint:var(--sakura)}
+.group[data-g="noon"]{--ill:url(img/ill/mascot.svg);--tint:var(--matcha)}
+.group[data-g="night"]{--ill:url(img/ill/mascot-sleep.svg);--tint:var(--surface-2)}
+.group[data-g="morning"] h2,.group[data-g="noon"] h2,.group[data-g="night"] h2{
+  background:var(--tint);border-radius:var(--r-pill);padding:8px 16px 8px 14px;margin:0 0 2px;font-size:1.12rem;letter-spacing:.04em;line-height:1.35}
+.group[data-g="morning"] h2::before,.group[data-g="noon"] h2::before,.group[data-g="night"] h2::before{
+  width:34px;height:34px;margin:-3px 10px -3px 0;background:var(--accent)}
+.group[data-g="morning"] h2{color:var(--sakura-ink)} .group[data-g="noon"] h2{color:var(--matcha-ink)}
+:root[data-theme="dark"] .group[data-g] h2{color:var(--text)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .group[data-g] h2{color:var(--text)}}
+.gloss{margin:6px 6px 8px;color:var(--muted);font-size:.84rem;line-height:1.6}
+@media (max-width:380px){
+  .group[data-g="morning"] h2,.group[data-g="noon"] h2,.group[data-g="night"] h2{font-size:1.02rem;padding:7px 12px 7px 10px}
+  .group[data-g="morning"] h2::before,.group[data-g="noon"] h2::before,.group[data-g="night"] h2::before{width:30px;height:30px;margin-right:8px}
+}
+
+/* 列：勾選項目＋計時器＋註記 */
+.group .row{border-top:1px solid var(--line)}
+.group .row:first-of-type,.group h3 + .row{border-top:0}
+.group .row > .item{border-top:0}
+.rbody{margin:-6px 0 10px 40px}
+.rbody > .note{margin:4px 0 0}
+.note.hint{font-size:.8rem}
+.kids{margin:0 0 6px 14px;padding-left:10px;border-left:2px dotted var(--line-strong)}
+.kids .row{border-top:1px dashed var(--line)} .kids .row:first-child{border-top:0}
+.rsteps{margin:6px 0 0;padding:0}
+.step{margin:6px 0;padding:8px 10px;background:var(--surface-2);border-radius:var(--r-m);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px}
+.step .st{font-size:.92rem;flex:1 1 7em}
+.step .tms{flex:none}
+.step .note{margin:0;flex-basis:100%}
+.step .tm{margin:0}
+.step .tm[data-status="running"],.step .tm[data-status="paused"]{background:transparent;padding:0}
+.tms{display:flex;flex-direction:column;gap:2px}
+
+/* 計時器 */
+.tm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.tm button{min-height:38px;padding:4px 14px;font-size:.9rem;line-height:1.2;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--card);color:var(--text);cursor:pointer}
+.tm button:disabled{opacity:.4;cursor:default}
+.tm .tm-go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-variant-numeric:tabular-nums;min-width:84px}
+.tm .tm-adj{padding:4px 10px;font-size:.8rem;color:var(--muted)}
+.tm-l{font-size:.84rem;color:var(--muted);margin-right:2px}
+.tm-time{font-variant-numeric:tabular-nums;font-size:1.25rem;color:var(--accent);min-width:3.2em;letter-spacing:.03em}
+.tm-seg{flex-basis:100%;font-size:.82rem;color:var(--muted)}
+.tm:not([data-range="1"]) .tm-adj{display:none}
+.tm[data-status="idle"] .tm-time,.tm[data-status="idle"] .tm-pause,.tm[data-status="idle"] .tm-reset{display:none}
+.tm:not([data-status="idle"]) .tm-go,.tm:not([data-status="idle"]) .tm-adj{display:none}
+.tm[data-status="running"],.tm[data-status="paused"]{background:var(--accent-soft);border-radius:var(--r-m);padding:6px 10px;gap:8px}
+.tm[data-status="paused"] .tm-time{opacity:.6}
+.tm[data-status="done"] .tm-time{color:var(--seal);font-size:1.05rem}
+.tm[data-status="done"] .tm-pause{display:none}
+.tm[data-status="done"] .tm-time::before{content:"🔔 "}
+
+/* 引磬試聽列 */
+.bellbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;font-size:.85rem;color:var(--muted)}
+.bellbar button{min-height:38px;padding:4px 14px;font-size:.88rem;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--card);color:var(--text)}
+.bell-mute{display:inline-flex;align-items:center;gap:4px}
+.bell-mute input{width:18px;height:18px;accent-color:var(--accent)}
+.group.legacy h3{margin-top:0}
+@media (prefers-reduced-motion:reduce){.tm *{transition:none}}
