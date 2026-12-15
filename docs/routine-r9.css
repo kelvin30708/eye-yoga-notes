@@ -163,3 +163,10 @@
 /* r10：打卡頁只留計數（+1／−1／當天次數）；最近 7 天長條移到「紀錄」分頁 */
 .slouch-stats .sl-head{margin-bottom:8px}
 .slouch .sl-main{margin-bottom:2px}
+
+/* r11：駝背覺察小豆挺胸圖（裝飾） */
+.slouch .sl-head{align-items:center;justify-content:flex-start}
+.slouch .sl-head .sl-when{margin-left:auto}
+.sl-pose{width:46px;height:46px;flex:none;color:var(--ink-art,var(--text));margin:-6px 0 -6px -2px}
+.sl-pose .sl-cheek{fill:var(--sakura-ink,#d98c8c);fill-opacity:.7}
+.sl-pose .sl-spark{color:var(--sun,var(--accent));stroke:var(--sun,currentColor)}
