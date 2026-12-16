@@ -1,0 +1,102 @@
+/* timer-r3.css — 計時引磬第 3 輪「只放在底部」：清單只留安靜的 ▶ 小籤／小記號，進行中的計時只放在底部 dock。 */
+:root{
+  --d3-btn-ink:#FBF8F2;
+  --d3-ink:#2C4478; --d3-wash:#DDE3F1; --d3-paper:#FBF8F2; --d3-line:#CFC4AE;
+  --d3-pause:#625A50; --d3-pause-bg:#EFEAE0; --d3-done-bg:#F7E6E3; --d3-done-ink:#8A3E4A; --d3-done-line:#E2BCB8;
+  --d3-chip:#F1F4EA; --d3-chip-line:#B9C6A8; --d3-mark:#2C4478; --d3-track:#E3E0D6; --d3-bead:#CFC9BA; --d3-cur:#3F5A4A;
+}
+:root[data-theme="dark"]{
+  --d3-ink:#F1EBDD; --d3-wash:#2E3C66; --d3-paper:#18213A; --d3-line:#5C6C9A;
+  --d3-pause:#A9B3CC; --d3-pause-bg:#222C4A; --d3-done-bg:#33293F; --d3-done-ink:#F0C6D4; --d3-done-line:#5A476E;
+  --d3-btn-ink:#0E1424; --d3-chip:#222C4A; --d3-chip-line:#4A5A8A; --d3-mark:#E9E3D2; --d3-track:#26314F; --d3-bead:#3A4A78; --d3-cur:#E9E3D2;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --d3-ink:#F1EBDD; --d3-wash:#2E3C66; --d3-paper:#18213A; --d3-line:#5C6C9A;
+  --d3-pause:#A9B3CC; --d3-pause-bg:#222C4A; --d3-done-bg:#33293F; --d3-done-ink:#F0C6D4; --d3-done-line:#5A476E;
+  --d3-btn-ink:#0E1424; --d3-chip:#222C4A; --d3-chip-line:#4A5A8A; --d3-mark:#E9E3D2; --d3-track:#26314F; --d3-bead:#3A4A78; --d3-cur:#E9E3D2;
+}}
+
+/* ===== 清單：閒置＝安靜小籤 ===== */
+.tm[data-status="idle"]{display:inline-flex;align-items:center;min-height:36px;padding:0;margin:0;border:1px solid var(--d3-chip-line);border-radius:999px;background:var(--d3-chip);color:var(--d3-ink)}
+.tm[data-status="idle"] button{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:inherit;height:34px;padding:0;margin:0;border-radius:999px}
+.tm[data-status="idle"] button::after{content:"";position:absolute;inset:-7px -2px}
+.tm[data-status="idle"] .tm-go{font-family:var(--serif);font-weight:600;font-size:1rem;padding:0 13px 0 11px;font-variant-numeric:tabular-nums}
+.tm[data-status="idle"] .tm-go::before{content:"";width:9px;height:11px;margin-right:6px;background:currentColor;-webkit-mask:var(--play-ico) center/contain no-repeat;mask:var(--play-ico) center/contain no-repeat}
+.tm[data-status="idle"] .tm-adj{width:34px;color:var(--muted);font-size:1.1rem}
+.tm[data-status="idle"]:not([data-range="1"]) .tm-adj{display:none}
+.tm[data-status="idle"][data-range="1"] .tm-go{padding:0 4px}
+.tm[data-status="idle"] .tm-l{font-size:.8rem;color:var(--muted);padding:0 2px 0 12px;white-space:nowrap}
+.tm[data-status="idle"] .tm-pause,.tm[data-status="idle"] .tm-time,.tm[data-status="idle"] .tm-reset,.tm[data-status="idle"] .tm-steps,.tm[data-status="idle"] .tm-seg{display:none}
+.step .tm[data-status="idle"]{border-color:transparent;background:none;min-height:32px}
+.step .tm[data-status="idle"] .tm-go{font-size:.92rem;padding:0 6px;color:var(--muted)}
+.step .tm[data-status="idle"] .tm-go::before{width:8px;height:10px;margin-right:5px}
+
+/* ===== 清單：進行中／暫停／時間到＝只留一個小記號，不顯示時間 ===== */
+.tm:not([data-status="idle"]){position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0!important;margin:0 6px 0 0;border:1px solid var(--d3-chip-line);border-radius:999px;background:var(--d3-chip);cursor:pointer;grid-template-areas:none}
+.tm:not([data-status="idle"]) > *{display:none!important}
+.tm:not([data-status="idle"])::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--d3-mark)}
+.tm:not([data-status="idle"])::after{content:"";position:absolute;inset:-6px;animation:none!important;box-shadow:none!important}
+.tm[data-status="paused"]{border-style:dashed;background:transparent}
+.tm[data-status="paused"]::before{background:transparent;box-shadow:inset 0 0 0 2px var(--d3-pause);width:11px;height:11px}
+.tm[data-status="done"]{background:var(--d3-done-bg);border-color:var(--d3-done-line)}
+.tm[data-status="done"]::before{background:var(--d3-done-ink)}
+.step .tm:not([data-status="idle"]){width:30px;height:30px;border-color:transparent;background:none}
+.tms .tm[data-seq="1"]:not([data-status="idle"]){width:36px;border-radius:999px;justify-content:center}
+
+/* ===== dock ===== */
+.dock.d3{padding:0 max(10px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
+.d3 .dock-in{display:block;padding:0;border-radius:22px;overflow:hidden;background:var(--d3-paper);border:1px solid var(--d3-line);box-shadow:var(--dock-shadow);position:relative;-webkit-backdrop-filter:none;backdrop-filter:none}
+.d3 .dock-in > .chip,.d3 .dock-in > .dock-cap{display:none!important}
+.d3-row{display:flex;align-items:center;gap:8px;min-height:68px;padding:8px 8px 10px 6px}
+.d3-prog{position:absolute;left:0;right:0;top:0;height:3px;background:var(--d3-track)}
+.d3-prog i{display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--d3-ink);border-radius:0 2px 2px 0}
+.d3-name{flex:1 1 auto;min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 6px 4px 12px;border:0;background:none;color:var(--text);text-align:left;border-radius:14px;cursor:pointer}
+.d3-nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--sans);font-size:.98rem;line-height:1.3}
+.d3-seg{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem;color:var(--muted);line-height:1.3}
+.d3-beads{display:flex;gap:3px;height:3px;margin-top:2px}
+.d3-beads i{flex:1 1 0;min-width:0;border-radius:99px;background:var(--d3-bead);position:relative;overflow:hidden}
+.d3-beads i.on{background:var(--d3-cur)}
+.d3-beads i.cur{background:var(--d3-track)}
+.d3-beads i.cur::after{content:"";position:absolute;inset:0;background:var(--d3-cur);transform-origin:0 50%;transform:scaleX(var(--sp,0))}
+.d3-time{flex:none;font-family:var(--serif);font-weight:600;font-size:2.1rem;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--d3-ink);padding:0 4px}
+.d3-pp{flex:none;min-width:64px;height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--d3-ink);background:var(--d3-ink);color:var(--d3-btn-ink);font-family:var(--sans);font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.d3-pp::before{content:"";width:9px;height:12px;background:currentColor}
+.d3-pp[data-a="pause"]::before{-webkit-mask:linear-gradient(90deg,#000 0 36%,transparent 36% 64%,#000 64%);mask:linear-gradient(90deg,#000 0 36%,transparent 36% 64%,#000 64%)}
+.d3-pp[data-a="resume"]::before{-webkit-mask:var(--play-ico) center/contain no-repeat;mask:var(--play-ico) center/contain no-repeat}
+.d3-more{flex:none;min-width:48px;height:48px;padding:0 6px;border-radius:999px;border:1px dashed var(--d3-line);background:none;color:var(--d3-ink);font-family:var(--sans);font-size:.9rem;cursor:pointer}
+/* paused */
+.d3[data-status="paused"] .dock-in{background:var(--d3-pause-bg);border-style:dashed}
+.d3[data-status="paused"] .d3-time{color:var(--d3-pause)}
+.d3[data-status="paused"] .d3-prog i{background:var(--d3-pause)}
+.d3-pp[data-a="resume"]{background:transparent;color:var(--d3-ink);border-color:var(--d3-line)}
+.d3-ctl{display:flex;justify-content:center;gap:14px;padding:2px 8px 12px}
+.d3-ctl button{width:48px;height:48px;border-radius:50%;border:1px solid var(--d3-line);background:var(--d3-paper);color:var(--d3-ink);font-size:1.35rem;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.d3-ctl .r::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--reset-ico) center/contain no-repeat;mask:var(--reset-ico) center/contain no-repeat}
+/* done */
+.d3[data-status="done"] .dock-in{background:var(--d3-done-bg);border-color:var(--d3-done-line)}
+.d3[data-status="done"] .d3-prog i{background:var(--d3-done-ink);width:100%}
+.d3-done{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:4px;cursor:pointer;min-height:48px;justify-content:center}
+.d3-done b{font-family:var(--sans);font-weight:400;font-size:1.35rem;letter-spacing:.1em;color:var(--d3-done-ink)}
+.d3-done small{font-size:.78rem;color:var(--d3-done-ink)}
+.d3-reset{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--d3-done-ink);background:transparent;color:var(--d3-done-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.d3-reset::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--reset-ico) center/contain no-repeat;mask:var(--reset-ico) center/contain no-repeat}
+.d3 button:focus-visible,.tm:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.d3-segline{display:block;width:100%;min-height:0;padding:0 16px 12px;border:0;background:none;color:var(--muted);text-align:left;cursor:pointer}
+.d3-segline .d3-seg{font-size:.8rem;white-space:normal;overflow:visible;text-overflow:clip}
+.d3-segline .d3-beads{margin-top:6px;height:3px}
+.d3[data-seq="1"] .d3-row{min-height:60px;padding-bottom:4px}
+
+/* ===== 清單底部留白＝dock 高度＋安全區 ===== */
+body.has-dock{padding-bottom:calc(var(--d3-h,88px) + 16px + env(safe-area-inset-bottom))}
+
+/* ===== 跳到項目時的短暫 highlight ===== */
+.row.d3-jump::before{content:"";position:absolute;z-index:-1;inset:2px -6px;border-radius:14px;background:color-mix(in srgb,var(--d3-wash) 85%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--d3-ink) 35%,transparent);animation:d3jump 1.6s ease-out both}
+@keyframes d3jump{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.row.d3-jump::before{animation:none;opacity:1}.dock{transition:none}}
+
+/* 觸控範圍 ≥48px：範圍計時的 −／＋ 往小籤外側加大可點範圍（不撐大小籤） */
+.tm[data-status="idle"][data-range="1"] .tm-minus::after{left:-14px;right:0}
+.tm[data-status="idle"][data-range="1"] .tm-plus::after{right:-14px;left:0}
+.tm[data-status="idle"][data-range="1"] .tm-go::after{left:0;right:0}
+.row.bell .tm:not([data-status="idle"])::after{inset:-6px}
+.d3-segline{min-height:48px}

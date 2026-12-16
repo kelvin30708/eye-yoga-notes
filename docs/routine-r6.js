@@ -347,5 +347,5 @@
   if (box.children.length) enhance(); else mo.observe(box, { childList: true });
   mo.observe(box, { childList: true });
   renderDock(); restorePending();
-  window.EYRoutine = { enhance: enhance, renderDock: renderDock, tod: tod };
+  window.EYRoutine = { enhance: enhance, renderDock: renderDock, tod: tod, goTo: goTo, flash: flash };
 })();
