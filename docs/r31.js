@@ -39,7 +39,10 @@
   var WAVE_ICO = '<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(1.2)"><g class="wv-flow"><path d="M-20,8.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/><path d="M-20,15.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></g></svg>';
 
   var Ocean = (function () {
-    var on = false; /* 每次開頁永遠預設關閉，不自動播放 */
+    /* r33：預設開啟；使用者明確開關後記在 zen.wave.enabled（"1"／"0"） */
+    var savedOn = LS.get("zen.wave.enabled", "");
+    var on = savedOn === "" ? true : savedOn === "1";
+    var pendingUnlock = false, unlockArmed = false, bootSilent = false;
     var rawVol = LS.get("zen.wave.volume", "");
     if (rawVol === "") {
       var oldVol = parseFloat(LS.get("r21-ocean-vol", ""));
@@ -115,12 +118,46 @@
       } catch (e) {}
     }
 
+    function disarmUnlock() {
+      if (!unlockArmed) return;
+      unlockArmed = false; pendingUnlock = false;
+      ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { document.removeEventListener(ev, onFirstGesture, true); });
+    }
+    function armUnlock() {
+      if (unlockArmed) return;
+      unlockArmed = true; pendingUnlock = true;
+      ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, onFirstGesture, true); });
+    }
+    function startWhenAllowed() {
+      var c = ensureCtx();
+      if (c && c.state === "running") { startSynth(); disarmUnlock(); }
+      else armUnlock();
+    }
+    function turnsOff(e) {
+      var t = e.target;
+      if (!t || !t.closest || !on) return false;
+      return !!(t.closest('.fx-wave [data-fact="wave"]') || t.closest(".wave-pop .swtog"));
+    }
+    function onFirstGesture(e) {
+      if (!unlockArmed) return;
+      if (!on || turnsOff(e)) { disarmUnlock(); return; }
+      var c = ensureCtx();
+      if (c && c.state !== "running" && c.resume) {
+        try { c.resume().then(function () { if (on && !synth) startSynth(); }).catch(function () {}); } catch (err) {}
+      }
+      if (!synth) startSynth();
+      disarmUnlock();
+    }
+
     return {
       isOn: function () { return on; },
+      pendingUnlock: function () { return pendingUnlock; },
       getVolume: function () { return volume; },
+      bootDefault: function () { bootSilent = true; this.setOn(true); bootSilent = false; },
       setOn: function (next) {
         on = !!next;
-        if (on) startSynth(); else stopSynth();
+        if (!bootSilent) LS.set("zen.wave.enabled", on ? "1" : "0");
+        if (on) startWhenAllowed(); else { stopSynth(); disarmUnlock(); }
         notify();
       },
       toggle: function () { this.setOn(!on); },
@@ -136,6 +173,7 @@
     };
   })();
   window.ZenOcean = Ocean;
+  if (Ocean.isOn()) { Ocean.bootDefault(); }
   window.dispatchEvent(new CustomEvent("zen:ocean-ready"));
 
   /* 首頁工具列海浪按鈕與面板 */
@@ -372,6 +410,16 @@
     return "empty";
   }
 
+  function dietOpenPref() {
+    try {
+      var l = document.getElementById("day-label");
+      var key = "eyeyoga.r5.open." + (l ? l.textContent.replace(/\s+/g, "") : "x");
+      var st = JSON.parse(sessionStorage.getItem(key) || "{}");
+      if ("diet" in st) return !!st.diet;
+      if (sessionStorage.getItem("zen.diet.open") === "0") return false;
+    } catch (e) {}
+    return true;
+  }
   function buildDiet() {
     var card = document.querySelector(".card.diet");
     if (!card) return;
@@ -380,8 +428,8 @@
     card.dataset.r32diet = ds;
     card.classList.add("r21-diet");
 
-    var openKey = "zen.diet.open";
-    var isOpen = sessionStorage.getItem(openKey) !== "0";
+    /* r33：與早安／午安／晚安共用 routine-r6 的開合機制（.gh 點擊、sessionStorage eyeyoga.r5.open.<日期>、全部展開／全部收合） */
+    var isOpen = dietOpenPref();
     card.dataset.open = isOpen ? "1" : "0";
 
     var dayData = loadMealChecks()[ds] || { checks: {}, notes: {} };
@@ -389,15 +437,14 @@
     var curMeal = currentMealId();
 
     var html =
-      '<button type="button" class="gh-like" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
-        BOWL_ICO +
-        '<h2>飲食</h2>' +
-        '<span class="meals-dots" aria-hidden="true"><i data-dot="breakfast"></i><i data-dot="lunch"></i><i data-dot="dinner"></i></span>' +
-        '<span class="r32-diet-count">已紀錄 0 / 3 餐</span>' +
-        '<span class="diet-count" hidden></span>' +
-        '<span class="r23-chev" aria-hidden="true">⌄</span>' +
-      '</button>' +
-      '<div class="diet-body">' +
+      '<h2><button type="button" class="gh" id="gh-diet" aria-controls="gb-diet" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
+        '<span class="gh-mi" aria-hidden="true"></span>' +
+        '<span class="gh-tx"><span class="gh-t">飲食</span></span>' +
+        '<span class="gh-pg"><span class="meals-dots" aria-hidden="true"><i data-dot="breakfast"></i><i data-dot="lunch"></i><i data-dot="dinner"></i></span>' +
+        '<span class="r32-diet-count">已紀錄 0 / 3 餐</span><span class="diet-count" hidden></span></span>' +
+        '<span class="chev" aria-hidden="true"></span>' +
+      '</button></h2>' +
+      '<div class="gbody" id="gb-diet"><div class="gbody-in diet-body">' +
         '<p class="diet-gloss">依國健署每日飲食指南（約 1,800 大卡、素食友善）拆到每餐：吃完一餐勾一餐，沒吃也能一鍵標記。</p>' +
         '<details class="plate">' +
           '<summary>' +
@@ -423,18 +470,11 @@
         '<details class="sweet"><summary>地瓜份量提示</summary><p>' + SWEET_TEXT + '</p></details>' +
         '<div class="meals-wrap"></div>' +
         '<details class="src"><summary>資料來源</summary><p class="diet-src">' + DIET_SRC_HTML + '</p></details>' +
-      '</div>';
+      '</div></div>';
 
     card.innerHTML = html;
 
-    /* 整卡收合 */
-    var headBtn = card.querySelector(".gh-like");
-    headBtn.addEventListener("click", function () {
-      var next = card.dataset.open !== "1";
-      card.dataset.open = next ? "1" : "0";
-      headBtn.setAttribute("aria-expanded", next ? "true" : "false");
-      try { sessionStorage.setItem(openKey, next ? "1" : "0"); } catch (e) {}
-    });
+    /* 整卡收合交給 routine-r6.js 的 .gh 事件代理（與早安／午安／晚安完全相同） */
 
     /* 阻止飲食卡內的 change 冒泡到 routine-r6.js */
     card.addEventListener("change", function (e) { e.stopPropagation(); });

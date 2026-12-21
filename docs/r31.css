@@ -225,3 +225,24 @@ body::before,body::after{opacity:var(--wave-o)!important}
 @media (prefers-reduced-motion:reduce){
   .wave-btn[aria-pressed="true"] .wv-flow,.wave-pop .wv-flow,.fx-wave .wv-flow{animation:none!important}
 }
+
+/* ---------- r33：飲食卡外層收合與早安／午安／晚安一致（同一套 .gh 標題、箭頭、動畫、全部展開） ---------- */
+.card.diet.r21-diet.group{--tint:var(--pm-bg);--tint-ink:var(--pm-ink);--tint-line:var(--pm-line);--ill:url(img/ill/g4-rice-bowl.svg);
+  padding:10px!important;overflow:visible}
+.card.diet.r21-diet > h2{display:block;margin:0}
+.card.diet.r21-diet .gh .gh-mi{background:var(--tint-ink)}
+.card.diet.r21-diet .gh .meals-dots i{border-color:color-mix(in srgb,var(--tint-ink) 55%,transparent)}
+.card.diet.r21-diet .gh .meals-dots i.ok{background:var(--tint-ink);border-color:var(--tint-ink)}
+.card.diet.r21-diet .gh .meals-dots i.part{background:linear-gradient(90deg,var(--tint-ink) 50%,transparent 50%);border-color:var(--tint-ink)}
+.card.diet.r21-diet .gh .meals-dots i.skip{border-color:color-mix(in srgb,var(--tint-ink) 55%,transparent)!important}
+.card.diet.r21-diet .gh .meals-dots i.skip::after{background:var(--tint-ink)}
+.card.diet.r21-diet .gh .r32-diet-count{color:var(--tint-ink)}
+.card.diet.r21-diet .gh-pg{gap:8px}
+.card.diet.r21-diet .diet-body{padding:4px 6px 8px}
+.card.diet.r21-diet[data-open="0"] .diet-body{display:block}
+@media (max-width:374px){
+  .card.diet.r21-diet.group{margin-left:8px!important;margin-right:8px!important;padding:8px!important}
+  .card.diet.r21-diet .gh{gap:0 6px;padding-right:10px}
+  .card.diet.r21-diet .gh .gh-mi{width:32px;height:32px}
+  .card.diet.r21-diet .gh .r32-diet-count{font-size:.76rem}
+}

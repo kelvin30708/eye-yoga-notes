@@ -108,7 +108,7 @@
   }
   function syncAll() {
     var b = $("expand-all"); if (!b) return;
-    var cards = box.querySelectorAll(".card.group[data-g]:not(.legacy):not(.diet)"), allOpen = Array.prototype.every.call(cards, function (c) { return c.dataset.open === "1"; });
+    var cards = box.querySelectorAll(".card.group[data-g]:not(.legacy)"), allOpen = Array.prototype.every.call(cards, function (c) { return c.dataset.open === "1"; });
     b.setAttribute("aria-pressed", allOpen ? "true" : "false"); b.textContent = allOpen ? "全部收合" : "全部展開";
   }
 
@@ -224,7 +224,7 @@
   });
   $("expand-all") && $("expand-all").addEventListener("click", function () {
     var on = this.getAttribute("aria-pressed") !== "true", st = loadOpen();
-    box.querySelectorAll(".card.group[data-g]:not(.legacy):not(.diet)").forEach(function (c) {
+    box.querySelectorAll(".card.group[data-g]:not(.legacy)").forEach(function (c) {
       st[c.dataset.g] = on; setOpen(c, on);
       if (on) c.querySelectorAll(".sub[data-titled]").forEach(function (s) { setSub(s, true); });
     });
