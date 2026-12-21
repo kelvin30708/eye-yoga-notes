@@ -453,3 +453,8 @@ body::before,body::after{opacity:var(--wave-o)!important}
 }
 :root[data-theme="dark"] .hero-zen{filter:brightness(.78) saturate(.88);background:#1E2A3F}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero-zen{filter:brightness(.78) saturate(.88);background:#1E2A3F}}
+
+/* r39：乳品加入份數（第 5 類），今日份數進度 2 欄，第 5 張乳品卡佔滿整列 */
+.sv-day-col[data-sv-day="dairy"]{grid-column:1/-1}
+:root[data-theme="dark"] .sv-day-col[data-sv-day="dairy"] .sv-day-n i,:root[data-theme="dark"] .sv-row[data-g="dairy"] .sv-name i{background:#A9C3D3!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sv-day-col[data-sv-day="dairy"] .sv-day-n i,:root:not([data-theme="light"]) .sv-row[data-g="dairy"] .sv-name i{background:#A9C3D3!important}}

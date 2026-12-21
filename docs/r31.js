@@ -321,10 +321,9 @@
     '<circle cx="99" cy="62" r="10" fill="#EBC98A" stroke="var(--line-strong)" stroke-width="1.2"></circle>';
 
   var MEALS = [
-    { id: "breakfast", name: "早餐", main: true, sub: "全穀 1 碗・豆類 1 份・乳品半份量・水果 1 份", items: [
+    { id: "breakfast", name: "早餐", main: true, sub: "全穀 1 碗・豆類 1 份・水果 1 份・乳品 1 份", items: [
       { id: "b-grain", t: "全穀雜糧約 1 碗（未精製優先：燕麥、全麥吐司 2 片、地瓜）" },
-      { id: "b-pro", t: "豆類蛋白 1 份（無糖豆漿 1 杯，或蛋 1 個）", note: "B12 補充劑／強化食品放早餐一起吃，最不容易忘（全素必備）" },
-      { id: "b-milk", t: "乳品約 0.75 杯（180ml；全素改鈣強化植物奶）" }
+      { id: "b-pro", t: "豆類蛋白 1 份（無糖豆漿 1 杯，或蛋 1 個）", note: "B12 補充劑／強化食品放早餐一起吃，最不容易忘（全素必備）" }
     ]},
     { id: "lunch", name: "午餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 2 份", items: [
       { id: "l-grain", t: "全穀雜糧約 1 碗（糙米、雜糧飯；飯跟蔬菜一樣多）" },
@@ -332,16 +331,15 @@
       { id: "l-veg", t: "蔬菜約 2 份（深色至少 1 份）", note: "含鐵食物（豆類、深綠菜）配維生素 C（甜椒、番茄、芭樂）幫鐵吸收；餐後別馬上喝茶咖啡" },
       { id: "l-oil", t: "烹調油適量，少油炸、醬料另外放" }
     ]},
-    { id: "dinner", name: "晚餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 2 份・乳品半份量・水果 1 份", items: [
+    { id: "dinner", name: "晚餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 2 份・水果 1 份・乳品 1 份", items: [
       { id: "d-grain", t: "全穀雜糧約 1 碗" },
       { id: "d-pro", t: "豆類蛋白約 2 份（全素再加 1–2 份；活動量大也加）" },
       { id: "d-veg", t: "蔬菜約 2 份（深色蔬菜、菇類、藻類各來一點）", note: "小松菜鈣鐵都高；菇類補維生素 D；旬之食材優先" },
-      { id: "d-milk", t: "乳品約 0.75 杯（全素改傳統豆腐／豆干等高鈣來源）" }
     ]},
     { id: "snack", name: "點心・每日提醒", main: false, sub: "堅果 1 份＋素食特別注意", items: [
       { id: "s-nut", t: "堅果種子 1 份（1 湯匙：杏仁 5 粒／花生 10 粒／核桃 2–3 顆）" },
       { id: "s-omega", t: "Omega-3：亞麻籽／奇亞籽／核桃有吃（或亞麻仁油、紫蘇油）", note: "EPA/DHA 植物轉換有限，可考慮藻油每週 2–3 次" },
-      { id: "s-ca", t: "高鈣豆製品（傳統豆腐／豆干）＋鈣來源全天至少 2–3 份（奶／強化植物奶／深綠菜／黑芝麻）" },
+      { id: "s-ca", t: "高鈣豆製品（傳統豆腐／豆干／黑芝麻／深綠菜）", note: "乳品早晚各 1 份之外，可再補充的植物鈣來源" },
       { id: "s-d", t: "曬太陽 15–20 分鐘，或維生素 D 強化食品／補充劑" },
       { id: "s-iodine", t: "海藻類（補碘）＋廚房用加碘鹽（或含碘補充劑）", note: "海藻補碘但勿過量（昆布尤其）；海鹽、岩鹽通常未加碘" },
       { id: "s-micro", t: "素食微量營養素留意：B12、維生素 D、鐵、鈣、碘、膽鹼", note: "膽鹼可從豆腐、毛豆、藜麥、花椰菜、堅果取得" },
@@ -496,12 +494,13 @@
     { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯", sweet: "地瓜 55 公克＝1 份、220 公克＝1 碗" } },
     { id: "pro", name: "豆類蛋白", unit: "份", color: "#D69A86", hints: { breakfast: "無糖豆漿 1 杯，或蛋 1 個", lunch: "傳統豆腐 3 格＝1 份，約一掌心", dinner: "豆腐、豆干、毛豆；全素可多加" } },
     { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐未排蔬菜，有吃可記", lunch: "生重 100 公克（煮熟約大半碗或一碟）＝1 份，深色優先", dinner: "生重 100 公克（煮熟約大半碗或一碟）＝1 份，深綠菜、菇類" } },
-    { id: "fruit", name: "水果", unit: "份", color: "#EBC98A", hints: { breakfast: "約 1 個拳頭大", lunch: "午餐未排水果，有吃可記", dinner: "約 1 個拳頭大" } }
+    { id: "fruit", name: "水果", unit: "份", color: "#EBC98A", hints: { breakfast: "約 1 個拳頭大", lunch: "午餐未排水果，有吃可記", dinner: "約 1 個拳頭大" } },
+    { id: "dairy", name: "乳品", unit: "份", color: "#9CB8C9", hints: { breakfast: "1 份＝240 毫升鮮奶／優酪乳／無糖高鈣豆漿（或起司 2 片）", lunch: "午餐未排乳品，早晚各 1 份", dinner: "1 份＝240 毫升鮮奶／優酪乳／無糖高鈣豆漿（或起司 2 片）" } }
   ];
   var SV_BASE = {
-    breakfast: { grain: 1, pro: 1, veg: 0, fruit: 1 },
-    lunch: { grain: 1, pro: 2, veg: 2, fruit: 0 },
-    dinner: { grain: 1, pro: 2, veg: 2, fruit: 1 }
+    breakfast: { grain: 1, pro: 1, veg: 0, fruit: 1, dairy: 1 },
+    lunch: { grain: 1, pro: 2, veg: 2, fruit: 0, dairy: 0 },
+    dinner: { grain: 1, pro: 2, veg: 2, fruit: 1, dairy: 1 }
   };
   var SV_CORE_ITEMS = { "b-grain": 1, "b-pro": 1, "l-grain": 1, "l-pro": 1, "l-veg": 1, "d-grain": 1, "d-pro": 1, "d-veg": 1, "b-fruit": 1, "d-fruit": 1 };
   var SV_ORDER = ["breakfast", "lunch", "dinner"];
@@ -512,7 +511,7 @@
   function svSaveMeal(ds, mealId, vals) {
     var all = svLoad();
     all[ds] = all[ds] || {};
-    all[ds][mealId] = { grain: svNum(vals.grain), pro: svNum(vals.pro), veg: svNum(vals.veg), fruit: svNum(vals.fruit) };
+    all[ds][mealId] = { grain: svNum(vals.grain), pro: svNum(vals.pro), veg: svNum(vals.veg), fruit: svNum(vals.fruit), dairy: svNum(vals.dairy) };
     LS.set(SV_KEY, JSON.stringify(all));
   }
   function svMealById(id) { for (var i = 0; i < MEALS.length; i++) if (MEALS[i].id === id) return MEALS[i]; return null; }
