@@ -1170,7 +1170,7 @@
   }
   function hdDots(ds) {
     return '<span class="hd-dots" aria-hidden="true">' + [["breakfast", "早"], ["lunch", "午"], ["dinner", "晚"]].map(function (x) {
-      return '<span class="hd-dot-w"><i class="hd-dot hd-' + hdMealState(ds, x[0]) + '"></i><small>' + x[1] + "</small></span>";
+      return '<span class="hd-dot-w"><i class="hd-dot hd-st-' + hdMealState(ds, x[0]) + '"></i><small>' + x[1] + "</small></span>";
     }).join("") + "</span>";
   }
   function hdTotalsHtml(ds) {
@@ -1193,7 +1193,7 @@
       return g.name.slice(0, 2) + " " + svFmt(info.known ? info.vals[g.id] : 0) + " " + g.unit;
     }).join("・");
     return '<div class="hd-meal" data-hd-meal="' + mealId + '">' +
-      '<div class="hd-meal-top"><span class="hd-meal-n"><i class="hd-dot hd-' + state + '"></i>' + m.name + '</span><span class="hd-meal-st hd-' + state + '">' + hdEsc(stTxt) + '</span></div>' +
+      '<div class="hd-meal-top"><span class="hd-meal-n"><i class="hd-dot hd-st-' + state + '"></i>' + m.name + '</span><span class="hd-meal-st hd-st-' + state + '">' + hdEsc(stTxt) + '</span></div>' +
       '<div class="hd-meal-sv">' + sv + '</div>' +
       (note ? '<p class="hd-note">備註：' + hdEsc(note) + '</p>' : "") +
       '<div class="hd-photo" data-hd-photo="' + ds + ":" + mealId + '" hidden></div>' +
