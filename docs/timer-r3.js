@@ -380,7 +380,7 @@
               '<button type="button" class="wave-btn" data-fact="wave" aria-pressed="false" aria-label="海浪聲：關">' + WAVE_ICO + '<span>海浪</span><span class="st">關</span></button>' +
               '<div class="vol" hidden><span>小聲</span><input type="range" min="0" max="100" value="40" aria-label="海浪聲音量"><span>大聲</span></div>' +
             '</div>' + WAVE_LINE +
-            '<p class="fx-wave-note">預設關閉，不會自動播放。打開後可直接拖曳音量。</p>' +
+            '<p class="fx-wave-note">預設開啟。打開後可直接拖曳音量。</p>' +
           '</div>' +
         '</footer>' +
       '</div>';
