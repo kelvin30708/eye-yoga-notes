@@ -1,0 +1,303 @@
+/* ===== r21/r21.css ===== */
+/* ===== r21 覆蓋層（疊在 r20 禪風之上，不改原程式） ===== */
+
+/* --- 6. 所有清單列統一（家務清潔與其他區塊同一套排版） --- */
+#checklist .group .row{border-top:1px solid var(--line);padding:0}
+#checklist .group .row>.item{min-height:52px;padding:12px 0;gap:14px;align-items:flex-start}
+#checklist .group .row .rbody{margin:0 0 14px 34px}
+#checklist .group .row .rbody>.note{margin:2px 0 0;color:var(--muted);font-size:.85rem;line-height:1.75}
+#checklist .group .row .tms{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;margin:0 0 6px}
+#checklist .group .row .tm[data-status="idle"]{justify-content:flex-start}
+#checklist .tms:has(.tm+.tm) .tm{justify-content:flex-start}
+#checklist .group .row .steps-sh,#checklist .group .row .rsteps{margin:4px 0 0}
+#checklist .group .kids{margin-left:9px;padding-left:18px}
+#checklist .group .kids .row>.item{min-height:48px}
+
+/* --- 2/3/4. 飲食區塊：與其他區塊同等地位 --- */
+.card.diet.r21-diet{padding:22px 0 18px;border-bottom:1px solid var(--line)}
+.r21-diet .gh-like{display:flex;align-items:baseline;gap:12px;margin:0 0 2px}
+.r21-diet h2{font-family:var(--serif);font-size:1.14rem;letter-spacing:.1em;margin:0;color:var(--text)}
+.r21-diet h2::before{display:none}
+.r21-diet .diet-count{margin-left:auto;color:var(--muted);font-size:.85rem;background:none;border:0;padding:0}
+.r21-diet .diet-gloss{color:var(--muted);font-size:.88rem;margin:0 0 8px;line-height:1.7}
+.r21-diet .diet-cat{font-family:var(--serif);letter-spacing:.08em;color:var(--text);
+  margin:18px 0 2px;padding-top:14px;border-top:1px solid var(--line);font-size:.98rem}
+.r21-diet .diet-cat:first-of-type{border-top:0;padding-top:4px;margin-top:8px}
+.r21-diet .diet-cat small{color:var(--muted);font-family:var(--sans);letter-spacing:0;font-size:.8rem;margin-left:8px}
+.r21-diet label.item{min-height:48px;padding:10px 0;gap:14px;border-top:0;cursor:pointer}
+.r21-diet label.item input{width:20px;height:20px}
+.r21-diet .diet-note{margin:-4px 0 8px 34px;color:var(--muted);font-size:.84rem;line-height:1.7}
+.r21-diet .diet-src{margin:16px 0 0;color:var(--muted);font-size:.78rem;line-height:1.8}
+.r21-diet .diet-src a{color:var(--accent)}
+
+/* --- 1. 海浪控制（專注畫面＋工具列） --- */
+.r21-ocean{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem}
+.r21-ocean button{border:1px solid var(--line-strong);background:transparent;color:var(--text);
+  border-radius:var(--r-m);min-height:38px;padding:4px 14px;font-size:.88rem;cursor:pointer}
+.r21-ocean button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.r21-ocean input[type=range]{width:92px;accent-color:var(--accent)}
+.d3-focus .r21-ocean{margin-top:18px;justify-content:center}
+.d3-focus .r21-ocean button{min-height:44px;letter-spacing:.1em}
+.rtool .r21-ocean{margin-right:10px}
+
+/* --- 5. 專注中心圖示：統一線條 SVG --- */
+.f-cue svg{width:92px;height:92px;display:block}
+.f-cue{display:flex;align-items:center;justify-content:center}
+
+/* --- 6. 家務清潔：步驟收合編號、雙計時並列 --- */
+.r21-steps{margin:0}
+.r21-steps>summary{cursor:pointer;color:var(--muted);font-size:.85rem;list-style:none;
+  text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-strong);padding:2px 0}
+.r21-steps>summary::-webkit-details-marker{display:none}
+.r21-steps ol{margin:6px 0 2px;padding-left:1.4em;color:var(--muted);font-size:.85rem;line-height:1.8}
+.r21-clean .tms{gap:2px 26px}
+.r21-clean .tm .tm-l{font-size:.82rem;color:var(--muted)}
+/* 家務步驟：編號清單（原 fold 收合保留） */
+.r21-clean .fold>summary{font-size:.85rem}
+.r21-clean ul.steps-sh{list-style:decimal;padding-left:1.5em;margin:6px 0 2px}
+.r21-clean ul.steps-sh .sh-step{display:list-item;padding:1px 0}
+.r21-clean ul.steps-sh .sh-step::before{display:none}
+.r21-clean ul.steps-sh .sh-tx{color:var(--muted);font-size:.85rem;line-height:1.8}
+
+/* ===== r22/r22.css ===== */
+/* ===== r22 覆蓋層（疊在 r18＋阿尼亞之上：靛藍/櫻花/琥珀，不改原程式） ===== */
+
+/* --- 6. 清單列統一（家務清潔與其他區塊同一套，保留 r18 卡片架構） --- */
+#checklist .group .row{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);padding:0}
+#checklist .group .row>.item{min-height:52px;padding:12px 2px;gap:14px;align-items:flex-start}
+#checklist .group .row .rbody{margin:0 0 14px 38px}
+#checklist .group .row .rbody>.note{margin:2px 0 0;color:var(--muted);font-size:.85rem;line-height:1.75}
+#checklist .group .row .tms{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 6px}
+#checklist .group .row .tm[data-status="idle"]{justify-content:flex-start}
+#checklist .tms:has(.tm+.tm) .tm{justify-content:flex-start}
+#checklist .group .row .steps-sh,#checklist .group .row .rsteps{margin:4px 0 0}
+#checklist .group .kids{margin-left:9px;padding-left:18px}
+#checklist .group .kids .row>.item{min-height:48px}
+
+/* --- 2/3/4. 飲食區塊：獨立區塊，櫻花色（拿掉抹茶綠） --- */
+.card.diet.r21-diet{background:color-mix(in srgb,var(--sakura) 55%,var(--card));
+  border:1px solid var(--sakura-line);border-radius:20px;padding:18px 16px 14px;margin:14px 0}
+.r21-diet .gh-like{display:flex;align-items:baseline;gap:12px;margin:0 0 2px}
+.r21-diet h2{font-family:var(--serif);font-size:1.14rem;letter-spacing:.08em;margin:0;color:var(--sakura-ink)}
+.r21-diet h2::before{display:none}
+.r21-diet .diet-count{margin-left:auto;color:var(--sakura-ink);font-size:.85rem;font-weight:700;
+  background:var(--card);border:1px solid var(--sakura-line);border-radius:999px;padding:2px 12px}
+.r21-diet .diet-gloss{color:var(--muted);font-size:.88rem;margin:4px 0 8px;line-height:1.7}
+.r21-diet .diet-cat{font-family:var(--serif);letter-spacing:.06em;color:var(--text);font-weight:700;
+  margin:16px 0 2px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--sakura-line) 70%,transparent);font-size:.98rem}
+.r21-diet .diet-cat:first-of-type{border-top:0;padding-top:4px;margin-top:8px}
+.r21-diet .diet-cat small{color:var(--muted);font-family:var(--sans);letter-spacing:0;font-size:.8rem;margin-left:8px;font-weight:400}
+.r21-diet label.item{min-height:48px;padding:10px 2px;gap:14px;border-top:0;cursor:pointer}
+.r21-diet label.item input{width:20px;height:20px}
+.r21-diet .diet-note{margin:-4px 0 8px 36px;color:var(--muted);font-size:.84rem;line-height:1.7}
+.r21-diet .diet-src{margin:16px 0 0;color:var(--muted);font-size:.78rem;line-height:1.8}
+.r21-diet .diet-src a{color:var(--accent)}
+
+/* --- 1. 海浪控制：靛藍小籤＋琥珀 accent --- */
+.r21-ocean{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem}
+.r21-ocean button{border:1px solid var(--line);background:var(--surface-2);color:var(--text);
+  border-radius:999px;min-height:38px;padding:4px 16px;font-size:.88rem;cursor:pointer}
+.r21-ocean button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.r21-ocean input[type=range]{width:92px;accent-color:var(--accent)}
+.d3-focus .r21-ocean{margin-top:18px;justify-content:center}
+.d3-focus .r21-ocean button{min-height:44px;letter-spacing:.08em;background:color-mix(in srgb,var(--card) 55%,transparent)}
+.rtool .r21-ocean{margin-right:10px}
+
+/* --- 5. 專注中心圖示：統一線條 SVG，顏色跟隨主題 --- */
+.f-cue svg{width:92px;height:92px;display:block}
+.f-cue{display:flex;align-items:center;justify-content:center}
+
+/* --- 6. 家務清潔：步驟收合編號、雙計時並列 --- */
+.r21-steps{margin:0}
+.r21-steps>summary{cursor:pointer;color:var(--accent);font-size:.85rem;list-style:none;
+  text-decoration:underline;text-underline-offset:4px;padding:2px 0}
+.r21-steps>summary::-webkit-details-marker{display:none}
+.r21-steps ol{margin:6px 0 2px;padding-left:1.4em;color:var(--muted);font-size:.85rem;line-height:1.8}
+.r21-clean .tms{gap:6px 12px}
+.r21-clean .tm .tm-l{font-size:.82rem;color:var(--muted)}
+.r21-clean .fold>summary{font-size:.85rem}
+.r21-clean ul.steps-sh{list-style:decimal;padding-left:1.5em;margin:6px 0 2px}
+.r21-clean ul.steps-sh .sh-step{display:list-item;padding:1px 0}
+.r21-clean ul.steps-sh .sh-step::before{display:none}
+.r21-clean ul.steps-sh .sh-tx{color:var(--muted);font-size:.85rem;line-height:1.8}
+
+/* ===== r23/r23.css ===== */
+/* ===== r23 覆蓋層（疊在 r22 之上，不改原程式） ===== */
+
+/* --- 4. 主頁面青海波花紋回來：全頁淡波紋，深淺色都看得到但不搶戲 --- */
+html{background:var(--bg)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--wave) 0 0/48px 24px;opacity:calc(var(--wave-o,.08)*3.2)}
+
+/* --- 1. 專注頁 ±30 秒 --- */
+.d3-focus .f-minus,.d3-focus .f-plus{display:none!important}
+.r23-adj{position:relative;display:flex;gap:10px;justify-content:center;max-width:520px;width:100%;margin:0 auto 10px}
+.r23-adj button{flex:1;max-width:150px;font-family:var(--sans);cursor:pointer;padding:10px;border-radius:999px;
+  font-size:.95rem;min-height:46px;background:transparent;color:inherit;
+  border:1px solid color-mix(in srgb,currentColor 45%,transparent)}
+.r23-adj button:active{background:color-mix(in srgb,currentColor 14%,transparent)}
+
+/* --- 2. 中心蓮花 --- */
+.f-cue .r23-lotus{width:104px;height:104px;display:block}
+.f-cue .r23-lotus .petal{fill:color-mix(in srgb,var(--sakura-ink) 26%,transparent)}
+.f-cue .r23-lotus .petal-c{fill:color-mix(in srgb,var(--accent) 30%,transparent)}
+
+/* --- 3. 海浪改喇叭圓鈕 --- */
+.r21-ocean{position:relative;gap:6px}
+.r21-ocean>button.r23-spk{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;flex:none}
+.r21-ocean>button.r23-spk svg{width:22px;height:22px;display:block}
+.d3-focus .r21-ocean>button.r23-spk{width:48px;height:48px;min-height:48px}
+.r21-ocean input[type=range]{width:0;opacity:0;transition:width .25s,opacity .25s;pointer-events:none}
+.r21-ocean:hover input[type=range],.r21-ocean:focus-within input[type=range],
+.r21-ocean.r23-vol-open input[type=range]{width:84px;opacity:1;pointer-events:auto}
+
+/* --- 5/6. 早晨與飲食收合 --- */
+.r23-fold-head{cursor:pointer;display:flex;align-items:center;gap:10px}
+.r23-fold-head .r23-chev{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;
+  border:1px solid color-mix(in srgb,var(--line-strong,var(--line)) 80%,transparent);
+  color:var(--muted);transition:transform .25s;background:transparent}
+.r23-fold-open .r23-chev{transform:rotate(180deg)}
+.r23-fold-prog{color:var(--muted);font-size:.82rem;font-weight:400;letter-spacing:0;white-space:nowrap}
+.r23-fold-body{display:none}
+.r23-fold-open>.r23-fold-body{display:block}
+.card.diet.r21-diet .gh-like{cursor:pointer}
+.card.diet.r21-diet .diet-count{margin-left:auto}
+.card.diet.r21-diet .r23-chev{margin-left:8px}
+
+/* ===== r24/r24.css ===== */
+/* ===== r24：海浪鈕＝三條波浪線，開時波動 ===== */
+.r21-ocean>button.r23-spk svg.r24-wave{width:26px;height:26px;display:block;overflow:visible}
+.r21-ocean>button.r23-spk{color:var(--muted)}
+.r21-ocean>button.r23-spk[aria-pressed="true"]{color:var(--accent)}
+.r24-wave path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.r24-wave.r24-off{opacity:.45}
+.r24-wave.r24-on path{animation:r24bob 1.6s ease-in-out infinite}
+.r24-wave.r24-on .w2{animation-delay:.22s}
+.r24-wave.r24-on .w3{animation-delay:.44s}
+@keyframes r24bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}
+@media (prefers-reduced-motion:reduce){.r24-wave.r24-on path{animation:none}}
+
+/* ===== r25/r25.css ===== */
+/* ===== r25 覆蓋層（疊在 r24 之上） ===== */
+
+/* --- 2. 中心櫻花 --- */
+.f-cue .r25-sakura{width:104px;height:104px;display:block;color:var(--sakura-ink)}
+.f-cue .r25-sakura .petal{fill:color-mix(in srgb,var(--sakura-ink) 30%,transparent)}
+.f-cue .r25-sakura .heart{fill:var(--accent);stroke:none}
+.f-cue .r25-sakura .stamen{fill:var(--accent);stroke:none}
+.f-cue .r25-sakura line{stroke:color-mix(in srgb,var(--accent) 75%,transparent);stroke-width:1.6}
+
+/* --- 3. 波浪：正弦波水平流動（取代 r24 整條上下跳） --- */
+.r21-ocean>button.r23-spk svg.r24-wave{overflow:hidden}
+.r24-wave.r24-on path{animation:r25flow 2.6s linear infinite}
+.r24-wave.r24-on .w2{animation-delay:-.55s}
+.r24-wave.r24-on .w3{animation-delay:-1.1s}
+@keyframes r25flow{from{transform:translateX(0)}to{transform:translateX(-12px)}}
+@media (prefers-reduced-motion:reduce){.r24-wave.r24-on path{animation:none}}
+
+/* --- 4. 飲食每餐註記 --- */
+.r25-meal{margin:0 0 6px}
+.r25-meal .diet-cat{margin-top:16px}
+.r25-note-label{display:block;margin:8px 0 4px 36px;color:var(--muted);font-size:.82rem}
+.r25-note{display:block;width:100%;box-sizing:border-box;margin-top:4px;resize:vertical;
+  font-family:var(--sans);font-size:.92rem;line-height:1.6;color:var(--text);
+  background:color-mix(in srgb,var(--card) 72%,transparent);
+  border:1px solid color-mix(in srgb,var(--sakura-line) 85%,transparent);
+  border-radius:12px;padding:8px 12px;min-height:44px}
+.r25-note:focus{outline:2px solid var(--accent);outline-offset:1px}
+.r25-note::placeholder{color:color-mix(in srgb,var(--muted) 75%,transparent)}
+
+/* ===== r26/r26.css ===== */
+/* ===== r26 覆蓋層：飲食每餐照片 ===== */
+.r26-photo{display:flex;align-items:center;gap:12px;margin:8px 0 10px 36px}
+.r26-thumb{width:84px;height:84px;object-fit:cover;border-radius:16px;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--sakura-line) 85%,transparent)}
+.r26-add{display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+  color:var(--sakura-ink);font-size:.88rem;padding:9px 4px;min-height:44px}
+.r26-add svg{width:22px;height:22px;flex:none}
+.r26-add:active{opacity:.65}
+.r26-del{border:0;background:transparent;color:var(--muted);font-family:var(--sans);
+  font-size:.85rem;cursor:pointer;padding:9px 4px;min-height:44px}
+.r26-lightbox{position:fixed;inset:0;z-index:200;background:rgba(10,14,28,.92);
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.r26-lightbox img{max-width:100%;max-height:100%;border-radius:18px}
+.r26-lightbox button{position:absolute;top:16px;right:16px;width:44px;height:44px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;
+  color:#fff;font-size:1.05rem;cursor:pointer}
+
+/* r27 mascot colors */
+.group[data-g="morning"] .gh-mi{background:var(--am-ink)}
+.group[data-g="noon"] .gh-mi{background:var(--pm-ink)}
+.group[data-g="night"] .gh-mi{background:var(--nt-ink)}
+/* ===== r29/r29.css ===== */
+/* r28: 波浪呼吸指引 / 每日美照 / 地瓜提示 / 每餐沒吃+時間 */
+.r28-breath{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;color:var(--accent)}
+.r28-breath svg{width:120px;height:34px;overflow:visible}
+.r28-breath path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;opacity:.9}
+.r28-breath .r28-waves{transform-origin:50% 100%;animation:r28breath 10s ease-in-out infinite}
+.r28-breath .w2{opacity:.65}.r28-breath .w3{opacity:.4}
+@keyframes r28breath{0%{transform:translateY(7px) scaleY(.55)}40%{transform:translateY(-3px) scaleY(1.18)}100%{transform:translateY(7px) scaleY(.55)}}
+.r28-breath-text{font-size:.86rem;letter-spacing:.35em;text-indent:.35em;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.r28-breath .r28-waves{animation:none}}
+.f-cue .r28-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.r28-attr{margin-top:8px;font-size:.68rem;color:var(--muted);max-width:320px;text-align:center;line-height:1.5}
+.r28-attr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.r28-meal-meta{display:flex;align-items:center;gap:14px;margin:6px 0 2px;font-size:.88rem;color:var(--muted)}
+.r28-meal-meta label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.r28-meal-meta input[type="time"]{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit}
+.r28-meal-status{color:var(--accent);font-size:.82rem}
+.r25-meal.r28-skipped .item,.r25-meal.r28-skipped .diet-note,.r25-meal.r28-skipped .r25-note-label,.r25-meal.r28-skipped .r26-photo{opacity:.38;pointer-events:none}
+
+/* ===== r30/r30.css ===== */
+/* r30：主頁每日美照橫幅 */
+#view-today::before{aspect-ratio:358/64;opacity:.55}
+#view-today::after{aspect-ratio:358/64;opacity:.55}
+.r30-banner{position:relative;margin:2px auto 14px;max-width:500px;border-radius:20px;overflow:hidden;
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.55);background:var(--surface-2,#22305A)}
+.r30-banner img{display:block;width:100%;aspect-ratio:16/9;max-height:240px;object-fit:cover}
+.r30-cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;color:#fff;font-size:.78rem;line-height:1.5;
+  background:linear-gradient(transparent,rgba(10,14,28,.72))}
+.r30-cap a{color:#F4B860;text-decoration:none}
+.r30-banner.r30-hide{display:none}
+/* r30追加：波浪靠近才動（平時靜止，hover/touch/focus 才波動；開關以顏色區分） */
+.r24-wave.r24-on path{animation:none}
+.r21-ocean:hover .r24-wave path,.r21-ocean:focus-within .r24-wave path,
+.r21-ocean.r30-near .r24-wave path{animation:r25flow 2.6s linear infinite}
+.r21-ocean:hover .r24-wave .w2,.r21-ocean:focus-within .r24-wave .w2,
+.r21-ocean.r30-near .r24-wave .w2{animation-delay:-.55s}
+.r21-ocean:hover .r24-wave .w3,.r21-ocean:focus-within .r24-wave .w3,
+.r21-ocean.r30-near .r24-wave .w3{animation-delay:-1.1s}
+@media (prefers-reduced-motion:reduce){.r21-ocean:hover .r24-wave path,.r21-ocean:focus-within .r24-wave path,.r21-ocean.r30-near .r24-wave path{animation:none}}
+
+/* ===== r31/r31.css ===== */
+/* r31-1 步驟改回圓點 */
+ol.stp{list-style:none;padding-left:.2em}
+ol.stp li{position:relative;padding-left:1.15em}
+ol.stp li::before{content:"";position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--tint-ink,var(--accent));opacity:.75}
+ol.stp li::marker{content:""}
+/* r31-2 波浪靠近才動：覆蓋層放 body 最尾＋!important，壓過 r24/r25 舊動畫 */
+body .r21-ocean svg.r24-wave path{animation:none!important}
+body .r21-ocean:hover svg.r24-wave path,
+body .r21-ocean:focus-within svg.r24-wave path,
+body .r21-ocean.r30-near svg.r24-wave path,
+body .r21-ocean.r31-near svg.r24-wave path{animation:r25flow 2.6s linear infinite!important}
+body .r21-ocean:hover svg.r24-wave .w2,body .r21-ocean:focus-within svg.r24-wave .w2,
+body .r21-ocean.r30-near svg.r24-wave .w2,body .r21-ocean.r31-near svg.r24-wave .w2{animation-delay:-.55s!important}
+body .r21-ocean:hover svg.r24-wave .w3,body .r21-ocean:focus-within svg.r24-wave .w3,
+body .r21-ocean.r30-near svg.r24-wave .w3,body .r21-ocean.r31-near svg.r24-wave .w3{animation-delay:-1.1s!important}
+@media (prefers-reduced-motion:reduce){body .r21-ocean svg.r24-wave path{animation:none!important}}
+/* r31-3 照片取代山日出線條圖 */
+#view-today::before,#view-today::after,#view-today.day-done::before,#view-today.day-done::after{display:none!important;content:none!important}
+.r30-banner{margin-top:10px}
+/* r31-4 早午晚單層：拿掉子標題層，項目直接一列列 */
+.group .sub{margin-top:0}
+.group .sub>.sh{display:none!important}
+.group .sub .sub-body,.group .sub[data-open="0"] .sub-body{grid-template-rows:1fr!important;visibility:visible!important}
+.group .subnote{margin:6px 6px 2px 22px;font-size:.8rem;opacity:.85}
+/* r31-1b 家務清潔步驟：r21 改的編號改回圓點念珠 */
+body .r21-clean ul.steps-sh{list-style:none!important;padding-left:0}
+body .r21-clean ul.steps-sh .sh-step{display:block;position:relative;padding:3px 0 3px 20px}
+body .r21-clean ul.steps-sh .sh-step::before{display:block!important}
