@@ -1053,6 +1053,12 @@
     if (data.routine) payload.routine = data.routine;
     if (data.routineLog && data.routineLog.length) payload.routineLog = data.routineLog;
     if (window.eyeHighlights) payload.highlights = window.eyeHighlights.all();
+    /* r34：飲食紀錄（每餐份數、吃了／沒吃、備註）一起備份 */
+    var dietBk = {};
+    ["zen.diet.servings.v1", "r25-meals", "r28-meals"].forEach(function (k) {
+      try { var v = JSON.parse(localStorage.getItem(k) || "null"); if (v && typeof v === "object") dietBk[k] = v; } catch (e) {}
+    });
+    if (Object.keys(dietBk).length) payload.diet = dietBk;
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = "eye-yoga-tracker-" + today() + ".json";
@@ -1080,7 +1086,32 @@
       hlMsg = "，螢光筆標記 " + window.eyeHighlights.all().length + " 處（原本 " + before + " 處）";
     }
     var rtMsg = (data.routine ? data.routine.updatedAt : -1) !== rt0 ? "，自訂清單已換成備份檔裡較新的版本" : "";
-    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄" + hlMsg + rtMsg + "。";
+    var dietMsg = "";
+    if (parsed.diet && typeof parsed.diet === "object") {
+      var nDiet = 0;
+      ["zen.diet.servings.v1", "r25-meals", "r28-meals"].forEach(function (k) {
+        var inc = parsed.diet[k];
+        if (!inc || typeof inc !== "object" || Array.isArray(inc)) return;
+        var cur = {};
+        try { cur = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { cur = {}; }
+        Object.keys(inc).forEach(function (ds) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !inc[ds] || typeof inc[ds] !== "object") return;
+          if (k === "r25-meals") {
+            var cd = cur[ds] && typeof cur[ds] === "object" ? cur[ds] : { checks: {}, notes: {} };
+            cd.checks = Object.assign({}, cd.checks || {}, inc[ds].checks || {});
+            cd.notes = Object.assign({}, inc[ds].notes || {}, cd.notes || {});
+            cur[ds] = cd;
+          } else {
+            cur[ds] = Object.assign({}, inc[ds], cur[ds] && typeof cur[ds] === "object" ? cur[ds] : {});
+          }
+          nDiet++;
+        });
+        try { localStorage.setItem(k, JSON.stringify(cur)); } catch (e) {}
+      });
+      if (nDiet) dietMsg = "，飲食紀錄已合併";
+      if (window.ZenDietHistory) try { window.ZenDietHistory.render(); } catch (e) {}
+    }
+    return "匯入完成：新增 " + addedDays + " 天打卡、" + addedEntries + " 筆視力紀錄" + hlMsg + rtMsg + dietMsg + "。";
   }
   $("file-import").addEventListener("change", function (ev) {
     var f = ev.target.files && ev.target.files[0];

@@ -1132,6 +1132,135 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scheduleApply);
   else scheduleApply();
   setTimeout(applyAll, 250);
+
+  /* ================================================================
+     r34：紀錄分頁「每日飲食紀錄」
+     ================================================================ */
+  var HD_DOW = ["日", "一", "二", "三", "四", "五", "六"];
+  var hdOpen = {};
+  function hdToday() { return isoDate(new Date()); }
+  function hdShift(ds, n) { var p = ds.split("-").map(Number); var d = new Date(p[0], p[1] - 1, p[2] + n); return isoDate(d); }
+  function hdLabel(ds) {
+    var p = ds.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+    var t = p[1] + "/" + p[2] + "（" + HD_DOW[d.getDay()] + "）";
+    if (ds === hdToday()) t = "今天 " + t;
+    else if (ds === hdShift(hdToday(), -1)) t = "昨天 " + t;
+    return t;
+  }
+  function hdEsc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function hdMealState(ds, mealId) {
+    var m = svMealById(mealId);
+    var st = mealStatusOf(m, loadMealChecks()[ds] || { checks: {}, notes: {} }, loadMealMeta()[ds] || {});
+    return st === "skip" ? "skip" : (st === "ok" || st === "part") ? "ate" : "empty";
+  }
+  function hdDayHasData(ds) {
+    var checks = loadMealChecks()[ds] || {}, meta = loadMealMeta()[ds] || {}, sv = svLoad()[ds] || {};
+    if (SV_ORDER.some(function (id) { return hdMealState(ds, id) !== "empty"; })) return true;
+    if (Object.keys(sv).length) return true;
+    if (checks.notes && Object.keys(checks.notes).some(function (k) { return k !== "snack" && String(checks.notes[k] || "").trim(); })) return true;
+    if (checks.checks && Object.keys(checks.checks).some(function (k) { return /^s-/.test(k) && checks.checks[k]; })) return true;
+    return false;
+  }
+  function hdTotals(ds) {
+    return SV_GROUPS.map(function (g) {
+      var target = 0, actual = 0;
+      SV_ORDER.forEach(function (id) { target += SV_BASE[id][g.id]; var info = svMealInfo(ds, id); if (info.known) actual += info.vals[g.id]; });
+      return { g: g, target: target, actual: Math.round(actual * 2) / 2 };
+    });
+  }
+  function hdDots(ds) {
+    return '<span class="hd-dots" aria-hidden="true">' + [["breakfast", "早"], ["lunch", "午"], ["dinner", "晚"]].map(function (x) {
+      return '<span class="hd-dot-w"><i class="hd-dot hd-' + hdMealState(ds, x[0]) + '"></i><small>' + x[1] + "</small></span>";
+    }).join("") + "</span>";
+  }
+  function hdTotalsHtml(ds) {
+    var tot = hdTotals(ds);
+    var allMet = tot.every(function (t) { return t.actual >= t.target - 0.001; });
+    return '<span class="hd-totals">' + tot.map(function (t) {
+      var met = t.actual >= t.target - 0.001;
+      return '<span class="hd-tot' + (met ? " met" : "") + '"><i style="background:' + t.g.color + '"></i>' + t.g.name.slice(0, 2) + " " + svFmt(t.actual) + " / " + svFmt(t.target) + " " + t.g.unit + (met ? " ✓" : "") + "</span>";
+    }).join("") + (allMet ? '<span class="hd-badge">達標</span>' : "") + "</span>";
+  }
+  function hdMealHtml(ds, mealId) {
+    var m = svMealById(mealId);
+    var state = hdMealState(ds, mealId);
+    var meta = (loadMealMeta()[ds] || {})[mealId] || {};
+    var notes = (loadMealChecks()[ds] || {}).notes || {};
+    var note = String(notes[mealId] || "").trim();
+    var info = svMealInfo(ds, mealId);
+    var stTxt = state === "skip" ? "沒吃" : state === "ate" ? ("吃了" + (meta.time ? " " + meta.time : "")) : "未填";
+    var sv = state === "empty" && !info.known ? "份數未記" : SV_GROUPS.map(function (g) {
+      return g.name.slice(0, 2) + " " + svFmt(info.known ? info.vals[g.id] : 0) + " " + g.unit;
+    }).join("・");
+    return '<div class="hd-meal" data-hd-meal="' + mealId + '">' +
+      '<div class="hd-meal-top"><span class="hd-meal-n"><i class="hd-dot hd-' + state + '"></i>' + m.name + '</span><span class="hd-meal-st hd-' + state + '">' + hdEsc(stTxt) + '</span></div>' +
+      '<div class="hd-meal-sv">' + sv + '</div>' +
+      (note ? '<p class="hd-note">備註：' + hdEsc(note) + '</p>' : "") +
+      '<div class="hd-photo" data-hd-photo="' + ds + ":" + mealId + '" hidden></div>' +
+      "</div>";
+  }
+  function hdLoadPhotos(root) {
+    root.querySelectorAll("[data-hd-photo]").forEach(function (box) {
+      photoGet(box.dataset.hdPhoto).then(function (url) {
+        if (!url || !box.isConnected) return;
+        var img = document.createElement("img"); img.src = url; img.alt = "餐點照片"; img.loading = "lazy";
+        img.addEventListener("click", function (e) { e.stopPropagation(); openLightbox(url); });
+        box.textContent = ""; box.appendChild(img); box.hidden = false;
+      });
+    });
+  }
+  function renderDietHistory() {
+    var view = document.getElementById("view-vision"); if (!view) return;
+    var card = document.getElementById("diet-history");
+    if (!card) {
+      card = document.createElement("section");
+      card.className = "card diet-history"; card.id = "diet-history";
+      card.setAttribute("aria-labelledby", "diet-history-title");
+      var cal = document.getElementById("cal-card");
+      if (cal && cal.parentNode === view) view.insertBefore(card, cal.nextSibling);
+      else view.appendChild(card);
+    }
+    var days = [], t = hdToday();
+    for (var i = 0; i < 14; i++) { var ds = hdShift(t, -i); if (hdDayHasData(ds)) days.push(ds); }
+    var html = '<div class="hd-head"><h2 id="diet-history-title">每日飲食紀錄</h2><span class="hd-sub">最近 14 天</span></div>';
+    if (!days.length) {
+      html += '<p class="hd-empty">最近 14 天還沒有飲食紀錄。在「今日打卡」的飲食卡記下每一餐，就會出現在這裡。</p>';
+    } else {
+      html += '<ul class="hd-list">' + days.map(function (ds) {
+        var open = !!hdOpen[ds];
+        return '<li class="hd-day" data-hd-day="' + ds + '" data-open="' + (open ? "1" : "0") + '">' +
+          '<button type="button" class="hd-row" aria-expanded="' + (open ? "true" : "false") + '">' +
+            '<span class="hd-row-top"><span class="hd-date">' + hdLabel(ds) + "</span>" + hdDots(ds) + '<span class="cv" aria-hidden="true">⌄</span></span>' +
+            hdTotalsHtml(ds) +
+          '</button>' +
+          '<div class="hd-detail"' + (open ? "" : " hidden") + '>' + SV_ORDER.map(function (id) { return hdMealHtml(ds, id); }).join("") + '</div>' +
+        '</li>';
+      }).join("") + "</ul>";
+    }
+    card.innerHTML = html;
+    card.querySelectorAll(".hd-row").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var li = btn.closest(".hd-day"), ds = li.dataset.hdDay;
+        var open = li.dataset.open !== "1";
+        li.dataset.open = open ? "1" : "0"; hdOpen[ds] = open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        li.querySelector(".hd-detail").hidden = !open;
+        if (open) hdLoadPhotos(li);
+      });
+    });
+    hdLoadPhotos(card);
+  }
+  window.ZenDietHistory = { render: renderDietHistory };
+  (function () {
+    var tab = document.getElementById("tab-vision");
+    if (tab) tab.addEventListener("click", function () { setTimeout(renderDietHistory, 0); });
+    var view = document.getElementById("view-vision");
+    if (view && window.MutationObserver) {
+      new MutationObserver(function () { if (!view.hidden) renderDietHistory(); }).observe(view, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    if (view && !view.hidden) renderDietHistory();
+  })();
+
 })();
 
 /* r32b：工具列的鈴鐺按鈕拿掉；把原本鈴鐺選單裡的引磬設定移到「設定」分頁（時間到的引磬聲不變） */
