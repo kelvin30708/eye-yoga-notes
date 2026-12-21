@@ -445,6 +445,288 @@
     return "empty";
   }
 
+
+  /* ================================================================
+     r34 原型：每餐份數紀錄＋下一餐自動補缺口
+     單位：全穀雜糧＝碗；豆類蛋白＝份；蔬菜＝份（各類在三餐、補缺口、今日進度都用同一單位）
+     儲存：zen.diet.servings.v1 = { "YYYY-MM-DD": { breakfast: {grain, pro, veg}, ... } }
+     ================================================================ */
+  var SV_KEY = "zen.diet.servings.v1";
+  var SV_GROUPS = [
+    { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片、地瓜", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯" } },
+    { id: "pro", name: "豆類蛋白", unit: "份", color: "#D69A86", hints: { breakfast: "無糖豆漿 1 杯，或蛋 1 個", lunch: "傳統豆腐 3 格＝1 份，約一掌心", dinner: "豆腐、豆干、毛豆；全素可多加" } },
+    { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐沒有安排蔬菜，有吃可記", lunch: "煮熟約半碗＝1 份，深色優先", dinner: "煮熟約半碗＝1 份，深綠菜、菇類" } }
+  ];
+  var SV_BASE = {
+    breakfast: { grain: 1, pro: 1, veg: 0 },
+    lunch: { grain: 1, pro: 2, veg: 1.5 },
+    dinner: { grain: 1, pro: 2, veg: 1.5 }
+  };
+  var SV_CORE_ITEMS = { "b-grain": 1, "b-pro": 1, "l-grain": 1, "l-pro": 1, "l-veg": 1, "d-grain": 1, "d-pro": 1, "d-veg": 1 };
+  var SV_ORDER = ["breakfast", "lunch", "dinner"];
+
+  function svLoad() { try { return JSON.parse(LS.get(SV_KEY, "{}")) || {}; } catch (e) { return {}; } }
+  function svNum(v) { v = parseFloat(v); return isNaN(v) || v < 0 ? 0 : Math.round(v * 2) / 2; }
+  function svFmt(v) { v = Math.round(v * 2) / 2; return String(v); }
+  function svSaveMeal(ds, mealId, vals) {
+    var all = svLoad();
+    all[ds] = all[ds] || {};
+    all[ds][mealId] = { grain: svNum(vals.grain), pro: svNum(vals.pro), veg: svNum(vals.veg) };
+    LS.set(SV_KEY, JSON.stringify(all));
+  }
+  function svMealById(id) { for (var i = 0; i < MEALS.length; i++) if (MEALS[i].id === id) return MEALS[i]; return null; }
+
+  /* 回傳 { state: "empty"|"skip"|"ate", known: bool, vals: {grain,pro,veg} }
+     舊資料相容：以前只按「吃了」或勾了項目、沒有份數紀錄的餐，視為照原本建議吃（不算缺口）。 */
+  function svMealInfo(ds, mealId) {
+    var m = svMealById(mealId);
+    var dayData = loadMealChecks()[ds] || { checks: {}, notes: {} };
+    var meta = loadMealMeta()[ds] || {};
+    var st = mealStatusOf(m, dayData, meta);
+    var saved = (svLoad()[ds] || {})[mealId];
+    var base = SV_BASE[mealId];
+    if (st === "skip") return { state: "skip", known: true, vals: { grain: 0, pro: 0, veg: 0 } };
+    if (saved) return { state: (st === "ok" || st === "part") ? "ate" : "empty", known: true, vals: { grain: svNum(saved.grain), pro: svNum(saved.pro), veg: svNum(saved.veg) } };
+    if (st === "ok" || st === "part") return { state: "ate", known: true, legacy: true, vals: { grain: base.grain, pro: base.pro, veg: base.veg } };
+    return { state: "empty", known: false, vals: { grain: 0, pro: 0, veg: 0 } };
+  }
+
+  function svPlan(ds, mealId) {
+    var idx = SV_ORDER.indexOf(mealId);
+    var base = SV_BASE[mealId];
+    var out = { base: base, carry: {}, adj: {}, contributors: 0, earlierRecorded: 0 };
+    SV_GROUPS.forEach(function (g) {
+      var carry = 0, contrib = 0;
+      for (var i = 0; i < idx; i++) {
+        var info = svMealInfo(ds, SV_ORDER[i]);
+        if (!info.known) continue;
+        var d = SV_BASE[SV_ORDER[i]][g.id] - info.vals[g.id];
+        carry += d;
+        if (Math.abs(d) > 0.001) contrib++;
+      }
+      out.carry[g.id] = Math.round(carry * 2) / 2;
+      out.adj[g.id] = Math.max(0, Math.round((base[g.id] + carry) * 2) / 2);
+    });
+    var rec = 0, contribMeals = 0;
+    for (var j = 0; j < idx; j++) {
+      var inf = svMealInfo(ds, SV_ORDER[j]);
+      if (!inf.known) continue;
+      rec++;
+      var any = SV_GROUPS.some(function (g) { return Math.abs(SV_BASE[SV_ORDER[j]][g.id] - inf.vals[g.id]) > 0.001; });
+      if (any) contribMeals++;
+    }
+    out.earlierRecorded = rec;
+    out.contributors = contribMeals;
+    return out;
+  }
+
+  function svSuggestText(g, plan) {
+    var adj = plan.adj[g.id], c = Math.round((adj - plan.base[g.id]) * 2) / 2;
+    var t = "建議 " + svFmt(adj) + " " + g.unit;
+    if (c > 0) t += "（含補 +" + svFmt(c) + "）";
+    else if (c < 0) t += "（前面多 " + svFmt(-c) + "）";
+    return t;
+  }
+
+  function svRefreshMs(card, ds) {
+    SV_ORDER.forEach(function (mealId) {
+      var sec = card.querySelector('.meal[data-meal="' + mealId + '"]');
+      if (!sec || !sec.querySelector(".sv-meal")) return;
+      var info = svMealInfo(ds, mealId);
+      var msEl = sec.querySelector(".meal-h .ms");
+      if (msEl && info.state === "ate") {
+        msEl.textContent = SV_GROUPS.map(function (g) { return g.name.slice(0, 2) + " " + svFmt(info.vals[g.id]); }).join("・");
+      }
+    });
+  }
+
+  function svRefresh(card, ds) {
+    if (!card) return;
+    /* 今日份數進度 */
+    var sum = card.querySelector(".sv-day");
+    if (sum) {
+      SV_GROUPS.forEach(function (g) {
+        var target = 0, actual = 0;
+        SV_ORDER.forEach(function (id) {
+          target += SV_BASE[id][g.id];
+          var info = svMealInfo(ds, id);
+          if (info.known) actual += info.vals[g.id];
+        });
+        var col = sum.querySelector('[data-sv-day="' + g.id + '"]'); if (!col) return;
+        col.querySelector(".sv-day-v").textContent = svFmt(actual) + " / " + svFmt(target) + " " + g.unit;
+        var pct = target > 0 ? Math.min(100, actual / target * 100) : (actual > 0 ? 100 : 0);
+        col.querySelector(".sv-bar i").style.width = pct + "%";
+        var stEl = col.querySelector(".sv-day-s");
+        var anyRec = SV_ORDER.some(function (id) { return svMealInfo(ds, id).known; });
+        if (actual >= target - 0.001) { stEl.textContent = "達標 ✓"; stEl.dataset.ok = "1"; }
+        else { stEl.textContent = anyRec ? "尚缺 " + svFmt(target - actual) + " " + g.unit : "尚未紀錄"; stEl.dataset.ok = "0"; }
+      });
+    }
+    SV_ORDER.forEach(function (mealId) {
+      var sec = card.querySelector('.meal[data-meal="' + mealId + '"]');
+      var box = sec && sec.querySelector(".sv-meal"); if (!box) return;
+      var plan = svPlan(ds, mealId);
+      var info = svMealInfo(ds, mealId);
+      SV_GROUPS.forEach(function (g) {
+        var row = box.querySelector('.sv-row[data-g="' + g.id + '"]');
+        row.querySelector(".sv-sug").textContent = svSuggestText(g, plan);
+        row.querySelector(".sv-sug").dataset.carry = plan.adj[g.id] > plan.base[g.id] ? "up" : (plan.adj[g.id] < plan.base[g.id] ? "down" : "");
+        var v = info.known ? info.vals[g.id] : 0;
+        row.querySelector(".sv-val").textContent = svFmt(v);
+        row.querySelector(".sv-val").dataset.zero = v === 0 ? "1" : "0";
+        row.querySelector(".sv-minus").disabled = v <= 0;
+        row.classList.toggle("sv-met", info.known && v >= plan.adj[g.id] - 0.001 && plan.adj[g.id] > 0);
+      });
+      /* 收合時在餐名旁顯示簡短份數 */
+      var msEl = sec.querySelector(".meal-h .ms");
+      if (msEl && info.state === "ate") {
+        msEl.textContent = SV_GROUPS.map(function (g) { return g.name.slice(0, 2) + " " + svFmt(info.vals[g.id]); }).join("・");
+      }
+      /* 補缺口橫幅 */
+      var ban = sec.querySelector(".sv-carry");
+      if (ban) {
+        var ups = [], downs = [];
+        SV_GROUPS.forEach(function (g) {
+          var c = plan.carry[g.id];
+          if (c > 0) ups.push(g.name + " +" + svFmt(c) + " " + g.unit);
+          else if (c < 0 && plan.base[g.id] + c >= 0) downs.push(g.name + " " + svFmt(c) + " " + g.unit);
+          else if (c < 0) downs.push(g.name + " " + svFmt(c) + " " + g.unit);
+        });
+        if (ups.length) {
+          var label = (mealId === "dinner" && plan.contributors >= 2) ? "補前面缺口：" : "補上一餐缺口：";
+          ban.hidden = false; ban.dataset.kind = "up";
+          ban.textContent = label + ups.join("・");
+        } else if (downs.length && plan.earlierRecorded) {
+          ban.hidden = false; ban.dataset.kind = "down";
+          ban.textContent = "前面幾餐多吃了一些，這一餐建議少一點：" + downs.join("・");
+        } else {
+          ban.hidden = true; ban.textContent = "";
+        }
+      }
+    });
+  }
+
+  function svMarkAte(card, ds, mealId) {
+    var sec = card.querySelector('.meal[data-meal="' + mealId + '"]');
+    var cur = (loadMealMeta()[ds] || {})[mealId] || {};
+    var t = cur.time || nowTime24();
+    saveMealMeta(ds, mealId, { status: "ate", skip: false, time: t });
+    if (!sec) return;
+    sec.dataset.skip = "0";
+    var ab = sec.querySelector(".sg .ate"), sb = sec.querySelector(".sg .sk");
+    if (ab) ab.setAttribute("aria-pressed", "true");
+    if (sb) sb.setAttribute("aria-pressed", "false");
+    var tn = sec.querySelector(".tmf-native"), tf = sec.querySelector(".tmf");
+    if (tn && !tn.value) { tn.value = t; if (tf) { tf.textContent = t; tf.classList.remove("unset"); } }
+  }
+
+  function svCurrentVals(ds, mealId) {
+    var info = svMealInfo(ds, mealId);
+    return { grain: info.known ? info.vals.grain : 0, pro: info.known ? info.vals.pro : 0, veg: info.known ? info.vals.veg : 0 };
+  }
+
+  function svAfterChange(card) {
+    var ds = selDateStr();
+    svRefresh(card, ds);
+    card.dispatchEvent(new CustomEvent("zen:diet-refresh"));
+  }
+
+  function enhanceServings(card, ds) {
+    if (!card || card.dataset.svDs === ds && card.querySelector(".sv-day")) return;
+    card.dataset.svDs = ds;
+
+    /* 今日份數進度：放在「我的餐盤」下面 */
+    var plate = card.querySelector("details.plate");
+    if (plate && !card.querySelector(".sv-day")) {
+      var day = document.createElement("div");
+      day.className = "sv-day";
+      day.setAttribute("aria-label", "今日份數進度");
+      day.innerHTML = '<p class="sv-day-t">今日份數進度</p><div class="sv-day-cols">' +
+        SV_GROUPS.map(function (g) {
+          return '<div class="sv-day-col" data-sv-day="' + g.id + '"><span class="sv-day-n"><i style="background:' + g.color + '"></i>' + g.name + '</span>' +
+            '<b class="sv-day-v"></b><span class="sv-bar" aria-hidden="true"><i style="background:' + g.color + '"></i></span><span class="sv-day-s"></span></div>';
+        }).join("") + '</div>';
+      plate.parentNode.insertBefore(day, plate.nextSibling);
+    }
+
+    SV_ORDER.forEach(function (mealId) {
+      var sec = card.querySelector('.meal[data-meal="' + mealId + '"]'); if (!sec) return;
+      var m = svMealById(mealId);
+      var body = sec.querySelector(".meal-body"); if (!body) return;
+
+      /* 把全穀／豆類／蔬菜的勾選項換成份數加減器；保留備註說明與其他項目 */
+      var notes = [];
+      m.items.forEach(function (it) {
+        if (!SV_CORE_ITEMS[it.id]) return;
+        var cb = body.querySelector('input[data-meal-check="' + it.id + '"]');
+        if (!cb) return;
+        var lab = cb.closest("label.item");
+        var nx = lab && lab.nextElementSibling;
+        if (it.note) notes.push(it.note);
+        if (nx && nx.classList.contains("diet-note") && it.note) nx.remove();
+        if (lab) lab.remove();
+      });
+
+      var ctrl = sec.querySelector(".meal-ctrl");
+      if (ctrl && !sec.querySelector(".sv-carry")) {
+        var ban = document.createElement("p");
+        ban.className = "sv-carry"; ban.hidden = true;
+        ctrl.parentNode.insertBefore(ban, ctrl); /* 橫幅放在該餐最上方（餐名下方） */
+      }
+
+      var box = document.createElement("div");
+      box.className = "sv-meal";
+      box.innerHTML =
+        '<div class="sv-head"><span>這一餐吃了多少？</span><button type="button" class="sv-fill">照建議填滿</button></div>' +
+        SV_GROUPS.map(function (g) {
+          return '<div class="sv-row" data-g="' + g.id + '">' +
+            '<div class="sv-lab"><span class="sv-name"><i style="background:' + g.color + '"></i>' + g.name + '<small>（' + g.unit + '）</small></span>' +
+            '<span class="sv-hint">' + g.hints[mealId] + '</span><span class="sv-sug"></span></div>' +
+            '<div class="sv-step" role="group" aria-label="' + m.name + g.name + '（' + g.unit + '）">' +
+              '<button type="button" class="sv-minus" aria-label="' + m.name + g.name + '減少半' + g.unit + '">−</button>' +
+              '<output class="sv-val" aria-live="polite">0</output>' +
+              '<button type="button" class="sv-plus" aria-label="' + m.name + g.name + '增加半' + g.unit + '">＋</button>' +
+            '</div></div>';
+        }).join("") +
+        (notes.length ? '<div class="sv-notes">' + notes.map(function (n) { return '<p class="diet-note">' + n + '</p>'; }).join("") + '</div>' : "");
+      body.insertBefore(box, body.firstChild);
+      var sub = body.querySelector(".meal-sub");
+      if (sub) body.insertBefore(sub, box); /* 原本的每餐建議一行留在最上面 */
+
+      box.addEventListener("click", function (e) {
+        var btn = e.target.closest("button"); if (!btn) return;
+        var dstr = selDateStr();
+        if (btn.classList.contains("sv-fill")) {
+          var plan = svPlan(dstr, mealId);
+          svSaveMeal(dstr, mealId, plan.adj);
+          svMarkAte(card, dstr, mealId);
+          svAfterChange(card);
+          return;
+        }
+        var row = btn.closest(".sv-row"); if (!row) return;
+        var gid = row.dataset.g;
+        var vals = svCurrentVals(dstr, mealId);
+        if (btn.classList.contains("sv-plus")) vals[gid] = svNum(vals[gid] + 0.5);
+        else if (btn.classList.contains("sv-minus")) vals[gid] = Math.max(0, svNum(vals[gid] - 0.5));
+        else return;
+        svSaveMeal(dstr, mealId, vals);
+        var info = svMealInfo(dstr, mealId);
+        if (info.state !== "ate" && (btn.classList.contains("sv-plus") || info.state === "skip")) svMarkAte(card, dstr, mealId); /* ＋ 自動標記吃了 */
+        svAfterChange(card);
+      });
+
+      /* 沒吃 → 份數歸零；吃了（從沒吃恢復）→ 若原本因沒吃歸零，維持 0 讓使用者自己填 */
+      var sk = sec.querySelector(".sg .sk");
+      if (sk) sk.addEventListener("click", function () {
+        var dstr = selDateStr();
+        svSaveMeal(dstr, mealId, { grain: 0, pro: 0, veg: 0 });
+        setTimeout(function () { svRefresh(card, selDateStr()); }, 0);
+      });
+    });
+
+    svRefresh(card, ds);
+  }
+
   function dietOpenPref() {
     try {
       var l = document.getElementById("day-label");
@@ -713,8 +995,14 @@
       });
       var cntEl = card.querySelector(".r32-diet-count");
       if (cntEl) cntEl.textContent = "已紀錄 " + recorded + " / 3 餐";
+      if (card.querySelector(".sv-day")) svRefresh(card, ds); /* r34：份數、補缺口、今日進度跟著更新 */
     }
     refreshDietSummary();
+    enhanceServings(card, ds);
+    if (!card.dataset.svHook) {
+      card.dataset.svHook = "1";
+      card.addEventListener("zen:diet-refresh", function () { refreshDietSummary(); svRefresh(card, selDateStr()); });
+    }
   }
 
   /* ================================================================
