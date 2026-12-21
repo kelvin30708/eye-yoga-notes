@@ -39,134 +39,166 @@
   var WAVE_ICO = '<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(1.2)"><g class="wv-flow"><path d="M-20,8.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/><path d="M-20,15.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></g></svg>';
 
   var Ocean = (function () {
-    /* r33：預設開啟；使用者明確開關後記在 zen.wave.enabled（"1"／"0"） */
+    /* r34：海浪改用本機產生的 WAV 循環，透過 <audio loop playsinline> 播放
+       （iPhone 側邊靜音鍵打開時 Web Audio 會被靜音，<audio> 走媒體音量仍可播放）。
+       預設開啟；使用者明確開關後記在 zen.wave.enabled（"1"／"0"）。 */
     var savedOn = LS.get("zen.wave.enabled", "");
     var on = savedOn === "" ? true : savedOn === "1";
-    var pendingUnlock = false, unlockArmed = false, bootSilent = false;
     var rawVol = LS.get("zen.wave.volume", "");
     if (rawVol === "") {
       var oldVol = parseFloat(LS.get("r21-ocean-vol", ""));
-      rawVol = (!isNaN(oldVol) && oldVol >= 0 && oldVol <= 1) ? String(Math.round(oldVol * 100)) : "40";
+      rawVol = (!isNaN(oldVol) && oldVol >= 0 && oldVol <= 1) ? String(Math.round(oldVol * 100)) : "60";
     }
-    var volume = Math.max(0, Math.min(100, parseInt(rawVol, 10) || 40));
-    var actx = null, synth = null, subs = [];
+    var volume = Math.max(0, Math.min(100, parseInt(rawVol, 10)));
+    if (isNaN(volume)) volume = 60;
+    var subs = [], bootSilent = false;
+    var audio = null, blobUrl = null, unlocked = false, unlockArmed = false, pendingPlay = null;
+    var LOOP_SEC = 15, SR = 22050;
 
-    function notify() {
-      subs.forEach(function (fn) { try { fn(on, volume); } catch (e) {} });
-    }
-    function ensureCtx() {
-      if (!actx) {
-        var C = window.AudioContext || window.webkitAudioContext;
-        if (C) try { actx = new C(); } catch (e) {}
+    function notify() { subs.forEach(function (fn) { try { fn(on, volume); } catch (e) {} }); }
+    function setSession() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+
+    /* 產生無縫循環的立體聲海浪：粉紅噪音 → 溫暖低中頻（約 1.4kHz 以下）＋ 輕微起伏的浪花，
+       疊上緩慢的浪湧包絡；尾端與開頭交叉淡化，循環點不跳動。 */
+    function makeLoop() {
+      var n = Math.round(LOOP_SEC * SR), fade = Math.round(2.0 * SR), total = n + fade;
+      var L = new Float32Array(total), R = new Float32Array(total);
+      function pinkState() { return { b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0 }; }
+      function pink(s, w) {
+        s.b0 = 0.99886 * s.b0 + w * 0.0555179; s.b1 = 0.99332 * s.b1 + w * 0.0750759;
+        s.b2 = 0.96900 * s.b2 + w * 0.1538520; s.b3 = 0.86650 * s.b3 + w * 0.3104856;
+        s.b4 = 0.55000 * s.b4 + w * 0.5329522; s.b5 = -0.7616 * s.b5 - w * 0.0168980;
+        var o = s.b0 + s.b1 + s.b2 + s.b3 + s.b4 + s.b5 + s.b6 + w * 0.5362; s.b6 = w * 0.115926;
+        return o * 0.11;
       }
-      if (actx && actx.state === "suspended" && actx.resume) {
-        try { actx.resume().catch(function () {}); } catch (e) {}
+      var sL = pinkState(), sR = pinkState();
+      /* one-pole 低通 + 高通（去掉隆隆的超低頻） */
+      var aLp = 1 - Math.exp(-2 * Math.PI * 1400 / SR), aHp = 1 - Math.exp(-2 * Math.PI * 60 / SR);
+      var lpL = 0, lpR = 0, hpL = 0, hpR = 0, foamL = 0, foamR = 0;
+      var aFoamLp = 1 - Math.exp(-2 * Math.PI * 3200 / SR), aFoamHp = 1 - Math.exp(-2 * Math.PI * 700 / SR), fhL = 0, fhR = 0;
+      for (var i = 0; i < total; i++) {
+        var t = i / SR;
+        var xL = pink(sL, Math.random() * 2 - 1), xR = pink(sR, Math.random() * 2 - 1);
+        lpL += aLp * (xL - lpL); lpR += aLp * (xR - lpR);
+        hpL += aHp * (lpL - hpL); hpR += aHp * (lpR - hpR);
+        var bodyL = lpL - hpL, bodyR = lpR - hpR;
+        foamL += aFoamLp * (xL - foamL); fhL += aFoamHp * (foamL - fhL);
+        foamR += aFoamLp * (xR - foamR); fhR += aFoamHp * (foamR - fhR);
+        /* 浪湧：週期為 LOOP_SEC 的整數分之一，循環處相位連續 */
+        var ph1 = 2 * Math.PI * t / (LOOP_SEC / 2), ph2 = 2 * Math.PI * t / (LOOP_SEC / 3) + 1.3;
+        var sw = 0.5 + 0.5 * Math.sin(ph1), sw2 = 0.5 + 0.5 * Math.sin(ph2 + 0.9);
+        var env = 0.35 + 0.65 * Math.pow(sw, 1.6);
+        var envR = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(ph1 - 0.35), 1.6);
+        var foamEnv = Math.pow(sw2, 3) * 0.35;
+        L[i] = bodyL * env + (foamL - fhL) * foamEnv;
+        R[i] = bodyR * envR + (foamR - fhR) * foamEnv;
       }
-      return actx;
-    }
-    function startSynth() {
-      var c = ensureCtx(); if (!c || synth) return;
-      var len = c.sampleRate * 4;
-      var buf = c.createBuffer(2, len, c.sampleRate);
-      for (var ch = 0; ch < 2; ch++) {
-        var out = buf.getChannelData(ch);
-        var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-        for (var i = 0; i < len; i++) {
-          var w = Math.random() * 2 - 1;
-          b0 = 0.99886 * b0 + w * 0.0555179;
-          b1 = 0.99332 * b1 + w * 0.0750759;
-          b2 = 0.96900 * b2 + w * 0.1538520;
-          b3 = 0.86650 * b3 + w * 0.3104856;
-          b4 = 0.55000 * b4 + w * 0.5329522;
-          b5 = -0.7616 * b5 - w * 0.0168980;
-          out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
-          b6 = w * 0.115926;
-        }
+      /* 交叉淡化：輸出前 n 個樣本，尾段 fade 與開頭 fade 混合 */
+      var oL = new Float32Array(n), oR = new Float32Array(n);
+      for (var k = 0; k < n; k++) { oL[k] = L[k]; oR[k] = R[k]; }
+      for (var f = 0; f < fade; f++) {
+        var w2 = f / fade;
+        oL[f] = L[n + f] * (1 - w2) + L[f] * w2;
+        oR[f] = R[n + f] * (1 - w2) + R[f] * w2;
       }
-      var src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-      var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 340; lp.Q.value = 0.7;
-      var waveGain = c.createGain(); waveGain.gain.value = 0.7;
-      var master = c.createGain(); master.gain.setValueAtTime(0.0001, c.currentTime);
-      master.gain.linearRampToValueAtTime((volume / 100) * 0.55, c.currentTime + 0.6);
-
-      /* 雙慢速 LFO 營造自然潮汐起伏 */
-      var lfoF = c.createOscillator(), lfoFG = c.createGain();
-      lfoF.frequency.value = 0.11; lfoFG.gain.value = 170;
-      lfoF.connect(lfoFG); lfoFG.connect(lp.frequency);
-
-      var lfoA = c.createOscillator(), lfoAG = c.createGain();
-      lfoA.frequency.value = 0.085; lfoAG.gain.value = 0.25;
-      lfoA.connect(lfoAG); lfoAG.connect(waveGain.gain);
-
-      src.connect(lp); lp.connect(waveGain); waveGain.connect(master); master.connect(c.destination);
-      src.start(); lfoF.start(); lfoA.start();
-      synth = { src: src, lfoF: lfoF, lfoA: lfoA, master: master };
-    }
-    function stopSynth() {
-      if (!synth) return;
-      var s = synth; synth = null;
-      try {
-        var c = actx;
-        if (c) {
-          s.master.gain.cancelScheduledValues(c.currentTime);
-          s.master.gain.setValueAtTime(s.master.gain.value, c.currentTime);
-          s.master.gain.linearRampToValueAtTime(0.0001, c.currentTime + 0.35);
-        }
-        setTimeout(function () {
-          try { s.src.stop(); s.lfoF.stop(); s.lfoA.stop(); } catch (e) {}
-        }, 400);
-      } catch (e) {}
+      /* 響度：整體 RMS 調到約 -15.5 dBFS，峰值限制在 -1 dBFS */
+      var sum = 0;
+      for (var q = 0; q < n; q++) sum += oL[q] * oL[q] + oR[q] * oR[q];
+      var rms = Math.sqrt(sum / (2 * n)) || 1;
+      var g = Math.pow(10, -15.5 / 20) / rms;
+      var peak = 0;
+      for (var p = 0; p < n; p++) peak = Math.max(peak, Math.abs(oL[p] * g), Math.abs(oR[p] * g));
+      if (peak > 0.89) g *= 0.89 / peak;
+      /* 16-bit PCM WAV */
+      var bytes = 44 + n * 4, ab = new ArrayBuffer(bytes), dv = new DataView(ab);
+      function str(off, s) { for (var z = 0; z < s.length; z++) dv.setUint8(off + z, s.charCodeAt(z)); }
+      str(0, "RIFF"); dv.setUint32(4, bytes - 8, true); str(8, "WAVE"); str(12, "fmt ");
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+      dv.setUint32(24, SR, true); dv.setUint32(28, SR * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true);
+      str(36, "data"); dv.setUint32(40, n * 4, true);
+      var off = 44;
+      for (var m = 0; m < n; m++) {
+        dv.setInt16(off, Math.max(-1, Math.min(1, oL[m] * g)) * 32767, true);
+        dv.setInt16(off + 2, Math.max(-1, Math.min(1, oR[m] * g)) * 32767, true);
+        off += 4;
+      }
+      return new Blob([ab], { type: "audio/wav" });
     }
 
-    function disarmUnlock() {
-      if (!unlockArmed) return;
-      unlockArmed = false; pendingUnlock = false;
-      ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { document.removeEventListener(ev, onFirstGesture, true); });
+    function ensureAudio() {
+      if (audio) return audio;
+      try { blobUrl = URL.createObjectURL(makeLoop()); } catch (e) { return null; }
+      audio = new Audio();
+      audio.loop = true; audio.preload = "auto";
+      audio.setAttribute("playsinline", ""); audio.setAttribute("webkit-playsinline", "");
+      audio.src = blobUrl;
+      audio.volume = volume / 100;
+      audio.id = "zen-ocean-audio";
+      return audio;
     }
+
+    function playing() { return !!(audio && !audio.paused && !audio.ended); }
+
+    function tryPlay() {
+      var el = ensureAudio(); if (!el || !on) return;
+      setSession();
+      el.volume = volume / 100;
+      var pr;
+      try { pr = el.play(); } catch (e) { armUnlock(); return; }
+      if (pr && pr.then) {
+        pendingPlay = pr;
+        pr.then(function () { pendingPlay = null; unlocked = true; disarmUnlock(); },
+                function () { pendingPlay = null; if (on) armUnlock(); });
+      } else { unlocked = true; disarmUnlock(); }
+    }
+    function pauseAudio() {
+      if (audio) { try { audio.pause(); } catch (e) {} }
+    }
+
+    /* 解鎖：持續監聽 click／touchend（iOS 允許在這些事件中開始播放），直到真的在播放才移除 */
+    var UNLOCK_EVENTS = ["click", "touchend", "keydown"];
     function armUnlock() {
       if (unlockArmed) return;
-      unlockArmed = true; pendingUnlock = true;
-      ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, onFirstGesture, true); });
+      unlockArmed = true;
+      UNLOCK_EVENTS.forEach(function (ev) { document.addEventListener(ev, onGesture, true); });
     }
-    function startWhenAllowed() {
-      var c = ensureCtx();
-      if (c && c.state === "running") { startSynth(); disarmUnlock(); }
-      else armUnlock();
+    function disarmUnlock() {
+      if (!unlockArmed) return;
+      unlockArmed = false;
+      UNLOCK_EVENTS.forEach(function (ev) { document.removeEventListener(ev, onGesture, true); });
     }
     function turnsOff(e) {
       var t = e.target;
       if (!t || !t.closest || !on) return false;
       return !!(t.closest('.fx-wave [data-fact="wave"]') || t.closest(".wave-pop .swtog"));
     }
-    function onFirstGesture(e) {
+    function onGesture(e) {
       if (!unlockArmed) return;
-      if (!on || turnsOff(e)) { disarmUnlock(); return; }
-      var c = ensureCtx();
-      if (c && c.state !== "running" && c.resume) {
-        try { c.resume().then(function () { if (on && !synth) startSynth(); }).catch(function () {}); } catch (err) {}
-      }
-      if (!synth) startSynth();
-      disarmUnlock();
+      if (!on) { disarmUnlock(); return; }
+      if (e.type !== "keydown" && turnsOff(e)) { disarmUnlock(); return; } /* 這一下是關海浪：交給開關處理，不先播 */
+      if (playing()) { unlocked = true; disarmUnlock(); return; }
+      tryPlay(); /* 在手勢事件中同步呼叫 play() */
     }
 
     return {
       isOn: function () { return on; },
-      pendingUnlock: function () { return pendingUnlock; },
+      pendingUnlock: function () { return unlockArmed; },
+      isPlaying: function () { return playing(); },
+      audioEl: function () { return ensureAudio(); },
+      blobUrl: function () { ensureAudio(); return blobUrl; },
       getVolume: function () { return volume; },
       bootDefault: function () { bootSilent = true; this.setOn(true); bootSilent = false; },
       setOn: function (next) {
         on = !!next;
         if (!bootSilent) LS.set("zen.wave.enabled", on ? "1" : "0");
-        if (on) startWhenAllowed(); else { stopSynth(); disarmUnlock(); }
+        if (on) tryPlay(); else { pauseAudio(); disarmUnlock(); }
         notify();
       },
       toggle: function () { this.setOn(!on); },
       setVolume: function (v) {
-        volume = Math.max(0, Math.min(100, isNaN(v) ? 40 : v));
+        volume = Math.max(0, Math.min(100, isNaN(v) ? 60 : v));
         LS.set("zen.wave.volume", String(volume));
-        if (synth && actx) {
-          try { synth.master.gain.setTargetAtTime((volume / 100) * 0.55, actx.currentTime, 0.08); } catch (e) {}
-        }
+        if (audio) audio.volume = volume / 100;
         notify();
       },
       subscribe: function (fn) { subs.push(fn); }
@@ -174,6 +206,9 @@
   })();
   window.ZenOcean = Ocean;
   if (Ocean.isOn()) { Ocean.bootDefault(); }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && Ocean.isOn() && !Ocean.isPlaying() && !Ocean.pendingUnlock()) Ocean.setOn(true);
+  });
   window.dispatchEvent(new CustomEvent("zen:ocean-ready"));
 
   /* 首頁工具列海浪按鈕與面板 */

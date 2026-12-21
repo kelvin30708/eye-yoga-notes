@@ -235,7 +235,7 @@
   document.addEventListener("click", function (e) {
     var go = e.target.closest && e.target.closest(".tm .tm-go"); if (!go) return;
     var t = go.closest(".tm");
-    if (t && t.dataset.key) { bump(t.dataset.key); delete ackedLocal[t.dataset.key]; }
+    if (t && t.dataset.key) { bump(t.dataset.key); delete ackedLocal[t.dataset.key]; focusOpen = true; focusSig = ""; } /* r34：按 ▶ 直接進入專注模式 */
     setTimeout(render, 0);
   }, true);
 
