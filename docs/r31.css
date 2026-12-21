@@ -327,3 +327,11 @@ body::before,body::after{opacity:var(--wave-o)!important}
 .hd-note{margin:4px 0 0;font-size:.8rem;line-height:1.55;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .hd-photo{margin-top:6px}
 .hd-photo img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+
+/* r35：飲食達標統計 */
+.hd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.hd-stat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:color-mix(in srgb,var(--surface-2,#E8E3D6) 55%,var(--card));border:1px solid var(--line);text-align:center;min-width:0}
+.hd-stat-k{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.hd-stat-v{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.hd-stat-v small{font-family:var(--sans);font-size:.72rem;font-weight:400;color:var(--muted)}
+@media (max-width:370px){.hd-stat-k{font-size:.7rem}.hd-stat-v{font-size:1.15rem}}

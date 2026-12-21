@@ -1209,6 +1209,37 @@
       });
     });
   }
+  function hdDayMet(ds) {
+    if (!hdDayHasData(ds)) return false;
+    return hdTotals(ds).every(function (t) { return t.actual >= t.target - 0.001; });
+  }
+  function hdAllDates() {
+    var set = {};
+    [svLoad(), loadMealChecks(), loadMealMeta()].forEach(function (o) {
+      Object.keys(o || {}).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) set[k] = 1; });
+    });
+    return Object.keys(set).filter(hdDayHasData).sort();
+  }
+  function hdStats() {
+    var t = hdToday(), all = hdAllDates();
+    var total = all.filter(hdDayMet).length;
+    var week = 0;
+    for (var i = 0; i < 7; i++) if (hdDayMet(hdShift(t, -i))) week++;
+    /* 連續：今天已達標就從今天往回算；今天還沒達標（可能還沒吃完）就從昨天往回算 */
+    var streak = 0, cur = hdDayMet(t) ? t : hdShift(t, -1);
+    var earliest = all.length ? all[0] : t;
+    while (cur >= earliest && hdDayMet(cur)) { streak++; cur = hdShift(cur, -1); }
+    return { total: total, week: week, streak: streak };
+  }
+  function hdStatsHtml() {
+    var s = hdStats();
+    return '<div class="hd-stats" aria-label="飲食達標統計">' +
+      '<div class="hd-stat" data-hd-stat="total"><span class="hd-stat-k">累計達標</span><b class="hd-stat-v">' + s.total + '<small> 天</small></b></div>' +
+      '<div class="hd-stat" data-hd-stat="week"><span class="hd-stat-k">近 7 天達標</span><b class="hd-stat-v">' + s.week + '<small> / 7 天</small></b></div>' +
+      '<div class="hd-stat" data-hd-stat="streak"><span class="hd-stat-k">連續達標</span><b class="hd-stat-v">' + s.streak + '<small> 天</small></b></div>' +
+      '</div>';
+  }
+
   function renderDietHistory() {
     var view = document.getElementById("view-vision"); if (!view) return;
     var card = document.getElementById("diet-history");
@@ -1223,6 +1254,7 @@
     var days = [], t = hdToday();
     for (var i = 0; i < 14; i++) { var ds = hdShift(t, -i); if (hdDayHasData(ds)) days.push(ds); }
     var html = '<div class="hd-head"><h2 id="diet-history-title">每日飲食紀錄</h2><span class="hd-sub">最近 14 天</span></div>';
+    html += hdStatsHtml(); /* r35：飲食達標統計 */
     if (!days.length) {
       html += '<p class="hd-empty">最近 14 天還沒有飲食紀錄。在「今日打卡」的飲食卡記下每一餐，就會出現在這裡。</p>';
     } else {
