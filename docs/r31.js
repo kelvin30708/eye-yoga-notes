@@ -298,8 +298,7 @@
     { id: "breakfast", name: "早餐", main: true, sub: "全穀 1 碗・豆類 1 份・乳品半份量・水果 1 份", items: [
       { id: "b-grain", t: "全穀雜糧約 1 碗（未精製優先：燕麥、全麥吐司 2 片、地瓜）" },
       { id: "b-pro", t: "豆類蛋白 1 份（無糖豆漿 1 杯，或蛋 1 個）", note: "B12 補充劑／強化食品放早餐一起吃，最不容易忘（全素必備）" },
-      { id: "b-milk", t: "乳品約 0.75 杯（180ml；全素改鈣強化植物奶）" },
-      { id: "b-fruit", t: "水果 1 份（拳頭大）" }
+      { id: "b-milk", t: "乳品約 0.75 杯（180ml；全素改鈣強化植物奶）" }
     ]},
     { id: "lunch", name: "午餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 1.5 份", items: [
       { id: "l-grain", t: "全穀雜糧約 1 碗（糙米、雜糧飯；飯跟蔬菜一樣多）" },
@@ -311,8 +310,7 @@
       { id: "d-grain", t: "全穀雜糧約 1 碗" },
       { id: "d-pro", t: "豆類蛋白約 2 份（全素再加 1–2 份；活動量大也加）" },
       { id: "d-veg", t: "蔬菜約 1.5 份（深色蔬菜、菇類、藻類各來一點）", note: "小松菜鈣鐵都高；菇類補維生素 D；旬之食材優先" },
-      { id: "d-milk", t: "乳品約 0.75 杯（全素改傳統豆腐／豆干等高鈣來源）" },
-      { id: "d-fruit", t: "水果 1 份（拳頭大）" }
+      { id: "d-milk", t: "乳品約 0.75 杯（全素改傳統豆腐／豆干等高鈣來源）" }
     ]},
     { id: "snack", name: "點心・每日提醒", main: false, sub: "堅果 1 份＋素食特別注意", items: [
       { id: "s-nut", t: "堅果種子 1 份（1 湯匙：杏仁 5 粒／花生 10 粒／核桃 2–3 顆）" },
@@ -455,14 +453,15 @@
   var SV_GROUPS = [
     { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片、地瓜", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯" } },
     { id: "pro", name: "豆類蛋白", unit: "份", color: "#D69A86", hints: { breakfast: "無糖豆漿 1 杯，或蛋 1 個", lunch: "傳統豆腐 3 格＝1 份，約一掌心", dinner: "豆腐、豆干、毛豆；全素可多加" } },
-    { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐沒有安排蔬菜，有吃可記", lunch: "煮熟約半碗＝1 份，深色優先", dinner: "煮熟約半碗＝1 份，深綠菜、菇類" } }
+    { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐沒有安排蔬菜，有吃可記", lunch: "煮熟約半碗＝1 份，深色優先", dinner: "煮熟約半碗＝1 份，深綠菜、菇類" } },
+    { id: "fruit", name: "水果", unit: "份", color: "#EBC98A", hints: { breakfast: "約 1 個拳頭大", lunch: "午餐未排水果，有吃可記", dinner: "約 1 個拳頭大" } }
   ];
   var SV_BASE = {
-    breakfast: { grain: 1, pro: 1, veg: 0 },
-    lunch: { grain: 1, pro: 2, veg: 1.5 },
-    dinner: { grain: 1, pro: 2, veg: 1.5 }
+    breakfast: { grain: 1, pro: 1, veg: 0, fruit: 1 },
+    lunch: { grain: 1, pro: 2, veg: 1.5, fruit: 0 },
+    dinner: { grain: 1, pro: 2, veg: 1.5, fruit: 1 }
   };
-  var SV_CORE_ITEMS = { "b-grain": 1, "b-pro": 1, "l-grain": 1, "l-pro": 1, "l-veg": 1, "d-grain": 1, "d-pro": 1, "d-veg": 1 };
+  var SV_CORE_ITEMS = { "b-grain": 1, "b-pro": 1, "l-grain": 1, "l-pro": 1, "l-veg": 1, "d-grain": 1, "d-pro": 1, "d-veg": 1, "b-fruit": 1, "d-fruit": 1 };
   var SV_ORDER = ["breakfast", "lunch", "dinner"];
 
   function svLoad() { try { return JSON.parse(LS.get(SV_KEY, "{}")) || {}; } catch (e) { return {}; } }
@@ -471,13 +470,17 @@
   function svSaveMeal(ds, mealId, vals) {
     var all = svLoad();
     all[ds] = all[ds] || {};
-    all[ds][mealId] = { grain: svNum(vals.grain), pro: svNum(vals.pro), veg: svNum(vals.veg) };
+    all[ds][mealId] = { grain: svNum(vals.grain), pro: svNum(vals.pro), veg: svNum(vals.veg), fruit: svNum(vals.fruit) };
     LS.set(SV_KEY, JSON.stringify(all));
   }
   function svMealById(id) { for (var i = 0; i < MEALS.length; i++) if (MEALS[i].id === id) return MEALS[i]; return null; }
 
   /* 回傳 { state: "empty"|"skip"|"ate", known: bool, vals: {grain,pro,veg} }
      舊資料相容：以前只按「吃了」或勾了項目、沒有份數紀錄的餐，視為照原本建議吃（不算缺口）。 */
+  /* r36：讀取份數時補齊所有類別；r35 以前存的紀錄沒有 fruit，當作 0 */
+  function svZero() { var o = {}; SV_GROUPS.forEach(function (g) { o[g.id] = 0; }); return o; }
+  function svVals(src) { var o = {}; SV_GROUPS.forEach(function (g) { o[g.id] = svNum(src && src[g.id]); }); return o; }
+
   function svMealInfo(ds, mealId) {
     var m = svMealById(mealId);
     var dayData = loadMealChecks()[ds] || { checks: {}, notes: {} };
@@ -485,10 +488,10 @@
     var st = mealStatusOf(m, dayData, meta);
     var saved = (svLoad()[ds] || {})[mealId];
     var base = SV_BASE[mealId];
-    if (st === "skip") return { state: "skip", known: true, vals: { grain: 0, pro: 0, veg: 0 } };
-    if (saved) return { state: (st === "ok" || st === "part") ? "ate" : "empty", known: true, vals: { grain: svNum(saved.grain), pro: svNum(saved.pro), veg: svNum(saved.veg) } };
-    if (st === "ok" || st === "part") return { state: "ate", known: true, legacy: true, vals: { grain: base.grain, pro: base.pro, veg: base.veg } };
-    return { state: "empty", known: false, vals: { grain: 0, pro: 0, veg: 0 } };
+    if (st === "skip") return { state: "skip", known: true, vals: svZero() };
+    if (saved) return { state: (st === "ok" || st === "part") ? "ate" : "empty", known: true, vals: svVals(saved) };
+    if (st === "ok" || st === "part") return { state: "ate", known: true, legacy: true, vals: svVals(base) };
+    return { state: "empty", known: false, vals: svZero() };
   }
 
   function svPlan(ds, mealId) {
@@ -622,7 +625,7 @@
 
   function svCurrentVals(ds, mealId) {
     var info = svMealInfo(ds, mealId);
-    return { grain: info.known ? info.vals.grain : 0, pro: info.known ? info.vals.pro : 0, veg: info.known ? info.vals.veg : 0 };
+    return info.known ? svVals(info.vals) : svZero();
   }
 
   function svAfterChange(card) {
@@ -719,7 +722,7 @@
       var sk = sec.querySelector(".sg .sk");
       if (sk) sk.addEventListener("click", function () {
         var dstr = selDateStr();
-        svSaveMeal(dstr, mealId, { grain: 0, pro: 0, veg: 0 });
+        svSaveMeal(dstr, mealId, svZero());
         setTimeout(function () { svRefresh(card, selDateStr()); }, 0);
       });
     });
