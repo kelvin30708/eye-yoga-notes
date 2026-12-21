@@ -1067,12 +1067,12 @@
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "steps-btn";
-      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-expanded", "true"); /* r37：SOP 預設全部展開 */
       btn.innerHTML = '步驟 <span class="hk-sum"></span> <span class="cv" aria-hidden="true">⌄</span>';
 
       var kids = document.createElement("div");
       kids.className = "kids hk-kids";
-      kids.hidden = true;
+      kids.hidden = false;
 
       stepTexts.forEach(function (txt, idx) {
         var key = id + ":" + idx;

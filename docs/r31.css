@@ -377,3 +377,32 @@ body::before,body::after{opacity:var(--wave-o)!important}
 .hd-day[data-open="0"] .hd-row .cv,
 .sweet:not([open])>summary::after,.src:not([open])>summary::after{transform:none}
 @media (prefers-reduced-motion:reduce){.card.group .gh .chev,.card.diet .cv,.hd-row .cv,.sweet>summary::after,.src>summary::after{transition:none}}
+
+/* ---------- r37：家務計時小籤縮小、多計時器排在標題下方；步驟預設展開、不換行、圓角箭頭 ---------- */
+.row.r21-clean > .item{min-width:0}
+.row.r21-clean .tms{min-width:0!important}
+.row.r21-clean .tm{width:auto!important;flex:0 0 auto!important;max-width:100%}
+.row.r21-clean .tms:has(.tm + .tm) .tm[data-status="idle"]{padding:0 4px 0 10px!important;gap:2px}
+.row.r21-clean .tms:has(.tm + .tm) .tm .tm-l{font-size:.8rem;padding:0 2px 0 0;white-space:nowrap}
+.row.r21-clean .tms:has(.tm + .tm) .tm[data-status="idle"] .tm-go{padding:0 8px 0 4px!important;font-size:.84rem}
+.row.r21-clean:has(.tms .tm + .tm){grid-template-columns:minmax(0,1fr)!important}
+.row.r21-clean:has(.tms .tm + .tm) > .item{grid-column:1!important;grid-row:1!important}
+.row.r21-clean:has(.tms .tm + .tm) .tms{
+  grid-column:1!important;grid-row:2!important;justify-self:start!important;align-self:start;
+  margin:2px 0 2px 34px!important;max-width:calc(100% - 34px);
+  flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px!important;
+}
+.row.r21-clean:has(.tms .tm + .tm) .steps-btn{grid-row:3!important}
+.row.r21-clean:has(.tms .tm + .tm) .hk-kids{grid-row:4!important}
+.row.r21-clean .steps-btn{white-space:nowrap!important;flex-wrap:nowrap;min-height:40px}
+.row.r21-clean .steps-btn .hk-sum{white-space:nowrap}
+.row.r21-clean .steps-btn .cv{
+  display:inline-block;flex:none;width:16px;height:16px;box-sizing:border-box;border:0!important;
+  background:currentColor;-webkit-mask:var(--r36-chev) center/contain no-repeat;mask:var(--r36-chev) center/contain no-repeat;
+  opacity:.85;font-size:0!important;line-height:0;transition:transform .2s;
+}
+.row.r21-clean .steps-btn[aria-expanded="true"] .cv{transform:rotate(180deg)}
+.row.r21-clean .steps-btn[aria-expanded="false"] .cv{transform:none}
+
+/* ---------- r37：清單上的計時小籤一律不顯示 − / ＋（加減留在專注模式與底部 dock） ---------- */
+.tm .tm-adj{display:none!important}
