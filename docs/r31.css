@@ -346,3 +346,34 @@ body::before,body::after{opacity:var(--wave-o)!important}
 .meal-h .ms{white-space:normal;line-height:1.35}
 .hd-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px;align-items:center}
 .hd-totals .hd-badge{justify-self:start}
+
+/* r36：飲食卡與每日飲食紀錄的展開箭頭改成圓角線條 SVG（與早安／午安／晚安一致） */
+:root{--r36-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.card.group .gh .chev,
+.card.diet .plate>summary .cv,
+.card.diet .meal-h .cv,
+.hd-row .cv,
+.sweet>summary::after,.src>summary::after{
+  content:"";display:inline-block;flex:none;
+  width:16px;height:16px;box-sizing:border-box;
+  border:0!important;
+  background:currentColor;
+  -webkit-mask:var(--r36-chev) center/contain no-repeat;mask:var(--r36-chev) center/contain no-repeat;
+  opacity:.85;
+  transform:none;
+  transition:transform .25s;
+  font-size:0!important;line-height:0;
+}
+.card.diet .plate>summary .cv,.card.diet .meal-h .cv,.hd-row .cv,.sweet>summary::after,.src>summary::after{margin-left:auto;color:var(--muted)}
+/* 收合：朝下；展開：朝上 */
+.card.group .gh[aria-expanded="true"] .chev,
+.card.diet .plate[open]>summary .cv,
+.card.diet .meal[data-open="1"] .meal-h .cv,
+.hd-day[data-open="1"] .hd-row .cv,
+.sweet[open]>summary::after,.src[open]>summary::after{transform:rotate(180deg)}
+.card.group .gh[aria-expanded="false"] .chev,
+.card.diet .plate:not([open])>summary .cv,
+.card.diet .meal[data-open="0"] .meal-h .cv,
+.hd-day[data-open="0"] .hd-row .cv,
+.sweet:not([open])>summary::after,.src:not([open])>summary::after{transform:none}
+@media (prefers-reduced-motion:reduce){.card.group .gh .chev,.card.diet .cv,.hd-row .cv,.sweet>summary::after,.src>summary::after{transition:none}}

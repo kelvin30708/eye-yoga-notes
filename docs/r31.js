@@ -451,7 +451,7 @@
      ================================================================ */
   var SV_KEY = "zen.diet.servings.v1";
   var SV_GROUPS = [
-    { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片、地瓜", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯" } },
+    { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯", sweet: "地瓜 55 公克＝1 份、220 公克＝1 碗" } },
     { id: "pro", name: "豆類蛋白", unit: "份", color: "#D69A86", hints: { breakfast: "無糖豆漿 1 杯，或蛋 1 個", lunch: "傳統豆腐 3 格＝1 份，約一掌心", dinner: "豆腐、豆干、毛豆；全素可多加" } },
     { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐沒有安排蔬菜，有吃可記", lunch: "煮熟約半碗＝1 份，深色優先", dinner: "煮熟約半碗＝1 份，深綠菜、菇類" } },
     { id: "fruit", name: "水果", unit: "份", color: "#EBC98A", hints: { breakfast: "約 1 個拳頭大", lunch: "午餐未排水果，有吃可記", dinner: "約 1 個拳頭大" } }
@@ -684,7 +684,7 @@
         SV_GROUPS.map(function (g) {
           return '<div class="sv-row" data-g="' + g.id + '">' +
             '<div class="sv-lab"><span class="sv-name"><i style="background:' + g.color + '"></i>' + g.name + '<small>（' + g.unit + '）</small></span>' +
-            '<span class="sv-hint">' + g.hints[mealId] + '</span><span class="sv-sug"></span></div>' +
+            '<span class="sv-hint">' + g.hints[mealId] + (g.hints.sweet ? '<br>・' + g.hints.sweet : '') + '</span><span class="sv-sug"></span></div>' +
             '<div class="sv-step" role="group" aria-label="' + m.name + g.name + '（' + g.unit + '）">' +
               '<button type="button" class="sv-minus" aria-label="' + m.name + g.name + '減少半' + g.unit + '">−</button>' +
               '<output class="sv-val" aria-live="polite">0</output>' +
