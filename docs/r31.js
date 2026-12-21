@@ -768,3 +768,23 @@
   else scheduleApply();
   setTimeout(applyAll, 250);
 })();
+
+/* r32b：工具列的鈴鐺按鈕拿掉；把原本鈴鐺選單裡的引磬設定移到「設定」分頁（時間到的引磬聲不變） */
+(function () {
+  var bar = document.getElementById("bellbar"), settings = document.getElementById("view-settings");
+  if (!bar || !settings) return;
+  var card = document.createElement("div");
+  card.className = "card"; card.id = "bell-settings";
+  var h = document.createElement("h2"); h.textContent = "引磬";
+  card.appendChild(h);
+  var btn = bar.querySelector(".bell-btn"); if (btn) btn.hidden = true;
+  var pop = bar.querySelector(".bell-pop"); if (pop) pop.hidden = false;
+  card.appendChild(bar);
+  var theme = document.getElementById("theme-card");
+  if (theme && theme.parentNode === settings) settings.insertBefore(card, theme.nextSibling);
+  else settings.appendChild(card);
+  /* 若之前把 ✎ 放在鈴鐺選單裡，改回工具列，避免編輯清單入口消失 */
+  var pencil = document.getElementById("edit-list");
+  if (pencil && pencil.hidden) pencil.hidden = false;
+})();
+

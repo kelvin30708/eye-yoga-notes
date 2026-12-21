@@ -201,3 +201,10 @@ body::before,body::after{opacity:var(--wave-o)!important}
 .row.r21-clean .hk-kids{grid-column:1/-1!important;grid-row:3!important;margin:0 0 6px 38px;padding-left:14px;border-left:1.5px dashed var(--line-strong)}
 .row.r21-clean .hk-kids[hidden]{display:none}
 .row.r21-clean .hk-kids .item{min-height:48px;padding:4px 0}
+
+/* ---------- r32b：工具列拿掉鈴鐺按鈕；引磬設定（試聽／靜音／再提醒）移到「設定」分頁 ---------- */
+.rtool #bellbar{display:none!important}
+#bell-settings #bellbar{display:block;margin:0}
+#bell-settings .bell-pop,#bell-settings .bell-pop[hidden]{display:grid}
+#bell-settings .bell-pop{position:static;width:auto;box-shadow:none;border:0;padding:0;background:none}
+#bell-settings .bell-entry,#bell-settings .bell-edit{display:none!important}
