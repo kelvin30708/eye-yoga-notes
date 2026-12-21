@@ -35,7 +35,8 @@
   /* ================================================================
      1. 共用海浪白噪音（Web Audio 本地合成，零 404，預設關閉）
      ================================================================ */
-  var WAVE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 13q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 18q2.5-3 5 0t5 0 5 0 5 0"/></svg>';
+  var WAVE_LINE = '<svg class="wv-line" viewBox="0 0 120 8" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><g class="wv-flow"><path d="M-20,4 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></svg>';
+  var WAVE_ICO = '<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(1.2)"><g class="wv-flow"><path d="M-20,8.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/><path d="M-20,15.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></g></svg>';
 
   var Ocean = (function () {
     var on = false; /* 每次開頁永遠預設關閉，不自動播放 */
@@ -143,6 +144,7 @@
     if (!waveBtn || !wavePop) return;
     var on = Ocean.isOn(), vol = Ocean.getVolume();
     waveBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    wavePop.dataset.waveOn = on ? "1" : "0";
     waveBtn.setAttribute("aria-label", "海浪聲：" + (on ? "開" : "關") + "，點一下打開設定");
     var st = waveBtn.querySelector(".st"); if (st) st.textContent = on ? "開" : "關";
     var sw = wavePop.querySelector(".swtog");
@@ -175,7 +177,7 @@
         '<button type="button" class="swtog" role="switch" aria-checked="false" aria-label="海浪白噪音開關">' +
           '<span class="trk" aria-hidden="true"></span><span class="lbl">關</span>' +
         '</button>' +
-      '</h4>' +
+      '</h4>' + WAVE_LINE +
       '<div class="vol"><span>小聲</span><input type="range" min="0" max="100" value="' + Ocean.getVolume() + '" aria-label="海浪聲音量"><span>大聲</span></div>' +
       '<p>預設關閉，不會隨計時自動播放。首頁與專注模式共用音量。</p>';
 

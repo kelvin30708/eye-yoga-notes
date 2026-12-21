@@ -10,7 +10,8 @@
   var focusOpen = false, focusEl = null, focusSig = "";
 
   var FOCUS_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
-  var WAVE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 13q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 18q2.5-3 5 0t5 0 5 0 5 0"/></svg>';
+  var WAVE_LINE = '<svg class="wv-line" viewBox="0 0 120 8" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><g class="wv-flow"><path d="M-20,4 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></svg>';
+  var WAVE_ICO = '<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(1.2)"><g class="wv-flow"><path d="M-20,8.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/><path d="M-20,15.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></g></svg>';
 
   /* 和紙櫻花圓框插畫（淺色和紙／深色藍墨皆由 CSS class 調色，零外部圖檔相依） */
   var SAKURA_SVG =
@@ -327,6 +328,7 @@
     var note = focusEl.querySelector(".fx-wave-note");
     if (wb) {
       wb.setAttribute("aria-pressed", on ? "true" : "false");
+      var fw = focusEl.querySelector(".fx-wave"); if (fw) fw.dataset.waveOn = on ? "1" : "0";
       wb.setAttribute("aria-label", "海浪聲：" + (on ? "開" : "關"));
       var st = wb.querySelector(".st"); if (st) st.textContent = on ? "開" : "關";
     }
@@ -377,7 +379,7 @@
             '<div class="fx-wave-row">' +
               '<button type="button" class="wave-btn" data-fact="wave" aria-pressed="false" aria-label="海浪聲：關">' + WAVE_ICO + '<span>海浪</span><span class="st">關</span></button>' +
               '<div class="vol" hidden><span>小聲</span><input type="range" min="0" max="100" value="40" aria-label="海浪聲音量"><span>大聲</span></div>' +
-            '</div>' +
+            '</div>' + WAVE_LINE +
             '<p class="fx-wave-note">預設關閉，不會自動播放。打開後可直接拖曳音量。</p>' +
           '</div>' +
         '</footer>' +

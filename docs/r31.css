@@ -208,3 +208,20 @@ body::before,body::after{opacity:var(--wave-o)!important}
 #bell-settings .bell-pop,#bell-settings .bell-pop[hidden]{display:grid}
 #bell-settings .bell-pop{position:static;width:auto;box-shadow:none;border:0;padding:0;background:none}
 #bell-settings .bell-entry,#bell-settings .bell-edit{display:none!important}
+
+/* ---------- r32c：流動波浪（參考 no.lol a.squiggly 的無縫正弦波，放慢到 2.2s 的平靜節奏） ---------- */
+.wave-btn svg.wv-ico{overflow:hidden}
+.wv-ico .wv-flow path,.wv-line .wv-flow path{fill:none;stroke:currentColor;stroke-linecap:round}
+.wv-ico .wv-flow path{stroke-width:1.5}
+.wv-line{display:block;width:100%;height:8px;margin:0 0 6px;color:var(--accent);opacity:.55;overflow:hidden}
+.wv-line .wv-flow path{stroke-width:1.3}
+:root[data-theme="dark"] .wv-line{color:#F4B860}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wv-line{color:#F4B860}}
+.wave-pop[data-wave-on="0"] .wv-line,.fx-wave[data-wave-on="0"] .wv-line{opacity:.28}
+.wave-btn[aria-pressed="true"] .wv-flow,
+.wave-pop[data-wave-on="1"] .wv-flow,
+.fx-wave[data-wave-on="1"] .wv-flow{animation:wvGlide 2.2s linear infinite}
+@keyframes wvGlide{from{transform:translateX(0)}to{transform:translateX(-20px)}}
+@media (prefers-reduced-motion:reduce){
+  .wave-btn[aria-pressed="true"] .wv-flow,.wave-pop .wv-flow,.fx-wave .wv-flow{animation:none!important}
+}
