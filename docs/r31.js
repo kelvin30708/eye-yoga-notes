@@ -300,24 +300,25 @@
       { id: "b-pro", t: "豆類蛋白 1 份（無糖豆漿 1 杯，或蛋 1 個）", note: "B12 補充劑／強化食品放早餐一起吃，最不容易忘（全素必備）" },
       { id: "b-milk", t: "乳品約 0.75 杯（180ml；全素改鈣強化植物奶）" }
     ]},
-    { id: "lunch", name: "午餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 1.5 份", items: [
+    { id: "lunch", name: "午餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 2 份", items: [
       { id: "l-grain", t: "全穀雜糧約 1 碗（糙米、雜糧飯；飯跟蔬菜一樣多）" },
       { id: "l-pro", t: "豆類蛋白約 2 份（傳統豆腐 3 格＝1 份，約一掌心）", note: "全穀＋豆類同餐蛋白質互補；納豆、味噌等發酵豆類輪著吃" },
-      { id: "l-veg", t: "蔬菜約 1.5 份（煮熟約 1 碗，深色至少 1 份）", note: "含鐵食物（豆類、深綠菜）配維生素 C（甜椒、番茄、芭樂）幫鐵吸收；餐後別馬上喝茶咖啡" },
+      { id: "l-veg", t: "蔬菜約 2 份（深色至少 1 份）", note: "含鐵食物（豆類、深綠菜）配維生素 C（甜椒、番茄、芭樂）幫鐵吸收；餐後別馬上喝茶咖啡" },
       { id: "l-oil", t: "烹調油適量，少油炸、醬料另外放" }
     ]},
-    { id: "dinner", name: "晚餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 1.5 份・乳品半份量・水果 1 份", items: [
+    { id: "dinner", name: "晚餐", main: true, sub: "全穀 1 碗・豆類 2 份・蔬菜 2 份・乳品半份量・水果 1 份", items: [
       { id: "d-grain", t: "全穀雜糧約 1 碗" },
       { id: "d-pro", t: "豆類蛋白約 2 份（全素再加 1–2 份；活動量大也加）" },
-      { id: "d-veg", t: "蔬菜約 1.5 份（深色蔬菜、菇類、藻類各來一點）", note: "小松菜鈣鐵都高；菇類補維生素 D；旬之食材優先" },
+      { id: "d-veg", t: "蔬菜約 2 份（深色蔬菜、菇類、藻類各來一點）", note: "小松菜鈣鐵都高；菇類補維生素 D；旬之食材優先" },
       { id: "d-milk", t: "乳品約 0.75 杯（全素改傳統豆腐／豆干等高鈣來源）" }
     ]},
     { id: "snack", name: "點心・每日提醒", main: false, sub: "堅果 1 份＋素食特別注意", items: [
       { id: "s-nut", t: "堅果種子 1 份（1 湯匙：杏仁 5 粒／花生 10 粒／核桃 2–3 顆）" },
       { id: "s-omega", t: "Omega-3：亞麻籽／奇亞籽／核桃有吃（或亞麻仁油、紫蘇油）", note: "EPA/DHA 植物轉換有限，可考慮藻油每週 2–3 次" },
-      { id: "s-ca", t: "鈣來源全天至少 2–3 份（奶／傳統豆腐豆干／強化植物奶／深綠菜／黑芝麻）" },
+      { id: "s-ca", t: "高鈣豆製品（傳統豆腐／豆干）＋鈣來源全天至少 2–3 份（奶／強化植物奶／深綠菜／黑芝麻）" },
       { id: "s-d", t: "曬太陽 15–20 分鐘，或維生素 D 強化食品／補充劑" },
-      { id: "s-iodine", t: "廚房用加碘鹽（或海藻／含碘補充劑）", note: "海藻補碘但勿過量（昆布尤其）；海鹽、岩鹽通常未加碘" }
+      { id: "s-iodine", t: "海藻類（補碘）＋廚房用加碘鹽（或含碘補充劑）", note: "海藻補碘但勿過量（昆布尤其）；海鹽、岩鹽通常未加碘" },
+      { id: "s-micro", t: "素食微量營養素留意：B12、維生素 D、鐵、鈣、碘、膽鹼", note: "膽鹼可從豆腐、毛豆、藜麥、花椰菜、堅果取得" }
     ]}
   ];
 
@@ -333,6 +334,17 @@
     '<a href="https://pubmed.ncbi.nlm.nih.gov/39923894/" target="_blank" rel="noopener">2025 更新</a>）、' +
     '《蔬食營養聖經》（Becoming Vegan 中譯）；日本無官方素食指南，借日本型食生活（納豆味噌、小松菜、芝麻、海藻、菇類、旬之食材），參考農林水産省' +
     '<a href="https://www.maff.go.jp/j/syokuiku/minna_navi/about/index.html" target="_blank" rel="noopener">食事バランスガイド</a>。<br>' +
+    '三國官方指南：<br>' +
+    '台灣：衛福部國健署' +
+    '<a href="https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=544&pid=728" target="_blank" rel="noopener">《每日飲食建議量》</a>、' +
+    '<a href="https://www.hpa.gov.tw/Pages/EBook.aspx?nodeid=1214" target="_blank" rel="noopener">《素食飲食指標手冊》</a><br>' +
+    '美國：' +
+    '<a href="https://www.realfood.gov/documents/DGA.pdf" target="_blank" rel="noopener">Dietary Guidelines for Americans 2025–2030</a><br>' +
+    '日本：農林水產省' +
+    '<a href="https://www.maff.go.jp/j/syokuiku/kenzensyokuseikatsu/about_b_guide.html" target="_blank" rel="noopener">《食事バランスガイド》</a>、' +
+    '厚生勞動省' +
+    '<a href="https://kennet.mhlw.go.jp/information/information/food/e-03-015.html" target="_blank" rel="noopener">蔬菜 350g 目標</a><br>' +
+    '蔬菜訂為每天 4 份（400 公克）：兼顧日本 350g 底線、台灣 2,000 大卡與美國指南建議。<br>' +
     '一般成人參考，個人需求請諮詢營養師。';
 
   function loadMealChecks() { try { return JSON.parse(LS.get("r25-meals", "{}")) || {}; } catch (e) { return {}; } }
@@ -453,13 +465,13 @@
   var SV_GROUPS = [
     { id: "grain", name: "全穀雜糧", unit: "碗", color: "#C9A86A", hints: { breakfast: "燕麥、全麥吐司 2 片", lunch: "糙米／雜糧飯", dinner: "糙米／雜糧飯", sweet: "地瓜 55 公克＝1 份、220 公克＝1 碗" } },
     { id: "pro", name: "豆類蛋白", unit: "份", color: "#D69A86", hints: { breakfast: "無糖豆漿 1 杯，或蛋 1 個", lunch: "傳統豆腐 3 格＝1 份，約一掌心", dinner: "豆腐、豆干、毛豆；全素可多加" } },
-    { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐沒有安排蔬菜，有吃可記", lunch: "煮熟約半碗＝1 份，深色優先", dinner: "煮熟約半碗＝1 份，深綠菜、菇類" } },
+    { id: "veg", name: "蔬菜", unit: "份", color: "#8FAA7C", hints: { breakfast: "早餐未排蔬菜，有吃可記", lunch: "生重 100 公克（煮熟約大半碗或一碟）＝1 份，深色優先", dinner: "生重 100 公克（煮熟約大半碗或一碟）＝1 份，深綠菜、菇類" } },
     { id: "fruit", name: "水果", unit: "份", color: "#EBC98A", hints: { breakfast: "約 1 個拳頭大", lunch: "午餐未排水果，有吃可記", dinner: "約 1 個拳頭大" } }
   ];
   var SV_BASE = {
     breakfast: { grain: 1, pro: 1, veg: 0, fruit: 1 },
-    lunch: { grain: 1, pro: 2, veg: 1.5, fruit: 0 },
-    dinner: { grain: 1, pro: 2, veg: 1.5, fruit: 1 }
+    lunch: { grain: 1, pro: 2, veg: 2, fruit: 0 },
+    dinner: { grain: 1, pro: 2, veg: 2, fruit: 1 }
   };
   var SV_CORE_ITEMS = { "b-grain": 1, "b-pro": 1, "l-grain": 1, "l-pro": 1, "l-veg": 1, "d-grain": 1, "d-pro": 1, "d-veg": 1, "b-fruit": 1, "d-fruit": 1 };
   var SV_ORDER = ["breakfast", "lunch", "dinner"];
@@ -765,7 +777,7 @@
         '<span class="chev" aria-hidden="true"></span>' +
       '</button></h2>' +
       '<div class="gbody" id="gb-diet"><div class="gbody-in diet-body">' +
-        '<p class="diet-gloss">依國健署每日飲食指南（約 1,800 大卡、素食友善）拆到每餐：吃完一餐勾一餐，沒吃也能一鍵標記。</p>' +
+        '<p class="diet-gloss">依國健署每日飲食指南（約 1,800 大卡、蛋奶素友善）拆到每餐，並參考美、日指南將蔬菜拉高到每天 4 份（400 公克）。記下每餐吃了幾份，少吃的下一餐會提醒補上。</p>' +
         '<details class="plate">' +
           '<summary>' +
             '<svg class="mini" viewBox="0 0 120 120" aria-hidden="true">' + PLATE_SVG_INNER + '</svg>' +
