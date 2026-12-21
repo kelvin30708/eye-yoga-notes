@@ -1,5 +1,5 @@
 /* r31.js — 第 3 輪定案功能層（r32）：
-   1. 共用海浪白噪音（ZenOcean）：Web Audio 本地合成，預設關閉、不自動播放，首頁面板與專注模式共用狀態與 zen.wave.volume。
+   1. 共用海浪白噪音（ZenOcean）：Web Audio 本地合成，預設開啟、作為背景音，首頁面板與專注模式共用狀態與 zen.wave.volume。
    2. 飲食可收合卡片：3 餐圓點＋已紀錄 x / 3 餐、預設收合「我的餐盤」SVG、地瓜提示、每餐「吃了｜沒吃」＋24h 時間＋備註＋照片、點心獨立計數、底部可收合資料來源。
    3. 家務清潔：右側安靜 ▶ 小籤＋可展開勾選「步驟 x/y」子項目（父項目由使用者自行勾選）。
    保留既有使用者資料格式（r25-meals / r28-meals / r26-photos），主頁恢復選項 A 原線條圖。 */
@@ -33,9 +33,9 @@
   }
 
   /* ================================================================
-     1. 共用海浪白噪音（Web Audio 本地合成，零 404，預設關閉）
+     1. 共用海浪白噪音（Web Audio 本地合成，零 404，預設開啟）
      ================================================================ */
-  var WAVE_LINE = '<svg class="wv-line" viewBox="0 0 120 8" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><g class="wv-flow"><path d="M-20,4 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></svg>';
+  var WAVE_LINE = '<svg class="wv-line" viewBox="0 0 120 10" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><g class="wv-flow"><path d="M-20,5 C-18.24,3.18 -16.76,1.70 -15,1.7 C-13.24,1.70 -11.76,3.18 -10,5 C-8.24,6.82 -6.76,8.30 -5,8.3 C-3.24,8.30 -1.76,6.82 0,5 C1.76,3.18 3.24,1.70 5,1.7 C6.76,1.70 8.24,3.18 10,5 C11.76,6.82 13.24,8.30 15,8.3 C16.76,8.30 18.24,6.82 20,5 C21.76,3.18 23.24,1.70 25,1.7 C26.76,1.70 28.24,3.18 30,5 C31.76,6.82 33.24,8.30 35,8.3 C36.76,8.30 38.24,6.82 40,5 C41.76,3.18 43.24,1.70 45,1.7 C46.76,1.70 48.24,3.18 50,5 C51.76,6.82 53.24,8.30 55,8.3 C56.76,8.30 58.24,6.82 60,5 C61.76,3.18 63.24,1.70 65,1.7 C66.76,1.70 68.24,3.18 70,5 C71.76,6.82 73.24,8.30 75,8.3 C76.76,8.30 78.24,6.82 80,5 C81.76,3.18 83.24,1.70 85,1.7 C86.76,1.70 88.24,3.18 90,5 C91.76,6.82 93.24,8.30 95,8.3 C96.76,8.30 98.24,6.82 100,5 C101.76,3.18 103.24,1.70 105,1.7 C106.76,1.70 108.24,3.18 110,5 C111.76,6.82 113.24,8.30 115,8.3 C116.76,8.30 118.24,6.82 120,5 C121.76,3.18 123.24,1.70 125,1.7 C126.76,1.70 128.24,3.18 130,5 C131.76,6.82 133.24,8.30 135,8.3 C136.76,8.30 138.24,6.82 140,5"/></g></svg>'
   var WAVE_ICO = '<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(1.2)"><g class="wv-flow"><path d="M-20,8.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/><path d="M-20,15.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3"/></g></g></svg>';
 
   var Ocean = (function () {
@@ -47,10 +47,10 @@
     var rawVol = LS.get("zen.wave.volume", "");
     if (rawVol === "") {
       var oldVol = parseFloat(LS.get("r21-ocean-vol", ""));
-      rawVol = (!isNaN(oldVol) && oldVol >= 0 && oldVol <= 1) ? String(Math.round(oldVol * 100)) : "60";
+      rawVol = (!isNaN(oldVol) && oldVol >= 0 && oldVol <= 1) ? String(Math.round(oldVol * 100)) : "38";
     }
     var volume = Math.max(0, Math.min(100, parseInt(rawVol, 10)));
-    if (isNaN(volume)) volume = 60;
+    if (isNaN(volume)) volume = 38; /* r38：清爽的預設音量 38% */
     var subs = [], bootSilent = false;
     var audio = null, blobUrl = null, unlocked = false, unlockArmed = false, pendingPlay = null;
     var LOOP_SEC = 15, SR = 22050;
@@ -142,21 +142,37 @@
     function tryPlay() {
       var el = ensureAudio(); if (!el || !on) return;
       setSession();
-      el.volume = volume / 100;
+      var starting = el.paused;
+      if (starting) { try { el.volume = 0; } catch (e) {} } else { el.volume = volume / 100; }
       var pr;
       try { pr = el.play(); } catch (e) { armUnlock(); return; }
       if (pr && pr.then) {
         pendingPlay = pr;
-        pr.then(function () { pendingPlay = null; unlocked = true; disarmUnlock(); },
+        pr.then(function () { pendingPlay = null; unlocked = true; disarmUnlock(); if (starting) fadeIn(el); },
                 function () { pendingPlay = null; if (on) armUnlock(); });
-      } else { unlocked = true; disarmUnlock(); }
+      } else { unlocked = true; disarmUnlock(); if (starting) fadeIn(el); }
     }
+    /* r38：開始播放時約 1 秒柔和淡入 */
+    var fadeTimer = null, FADE_MS = 1000;
+    function stopFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; } }
+    function fadeIn(el) {
+      stopFade();
+      var t0 = Date.now(), target = volume / 100;
+      fadeTimer = setInterval(function () {
+        var p = Math.min(1, (Date.now() - t0) / FADE_MS);
+        var eased = 1 - Math.pow(1 - p, 2);
+        try { el.volume = Math.max(0, Math.min(1, (volume / 100) * eased)); } catch (e) {}
+        if (p >= 1 || el.paused) { stopFade(); if (!el.paused) { try { el.volume = volume / 100; } catch (e) {} } }
+      }, 40);
+    }
+
     function pauseAudio() {
+      stopFade();
       if (audio) { try { audio.pause(); } catch (e) {} }
     }
 
     /* 解鎖：持續監聽 click／touchend（iOS 允許在這些事件中開始播放），直到真的在播放才移除 */
-    var UNLOCK_EVENTS = ["click", "touchend", "keydown"];
+    var UNLOCK_EVENTS = ["pointerdown", "click", "touchend", "keydown"];
     function armUnlock() {
       if (unlockArmed) return;
       unlockArmed = true;
@@ -196,8 +212,9 @@
       },
       toggle: function () { this.setOn(!on); },
       setVolume: function (v) {
-        volume = Math.max(0, Math.min(100, isNaN(v) ? 60 : v));
+        volume = Math.max(0, Math.min(100, isNaN(v) ? 38 : v));
         LS.set("zen.wave.volume", String(volume));
+        stopFade();
         if (audio) audio.volume = volume / 100;
         notify();
       },
@@ -252,7 +269,7 @@
         '</button>' +
       '</h4>' + WAVE_LINE +
       '<div class="vol"><span>小聲</span><input type="range" min="0" max="100" value="' + Ocean.getVolume() + '" aria-label="海浪聲音量"><span>大聲</span></div>' +
-      '<p>預設關閉，不會隨計時自動播放。首頁與專注模式共用音量。</p>';
+      '<p>預設背景音：首次點擊頁面即自動播放，可隨時調整音量或關閉。首頁與專注模式共用音量。</p>';
 
     waveBtn.addEventListener("click", function (e) {
       e.stopPropagation();
