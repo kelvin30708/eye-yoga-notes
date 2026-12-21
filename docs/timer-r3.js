@@ -1,7 +1,6 @@
-/* timer-r3.js — 計時引磬顯示層：底部 dock（圓相）＋專注模式（每個動作就專注在那個動作，
-   開始計時自動展開全畫面，一次只呈現現在這一個動作；收起後回到 dock）。
-   邏輯全部沿用 timers.js（不改）：dock 按鈕對清單裡隱藏的 .tm-* 按鈕觸發 click。
-   顯示／隱藏、acked、頁籤判斷沿用 routine-r6.js 的 renderDock()；這裡只換掉 .dock-in 的內容。 */
+/* timer-r3.js — 計時引磬顯示層（r32 定案）：
+   1. 底部 dock（r3 核准樣式）：名稱（省略「・全程」）、大時間、安靜 48px 專注圓鈕、暫停／繼續、＋1 切換、暫停時 − ↻ ＋。
+   2. 主動進入的專注模式：按 ▶ 只留在底部 dock，點 dock「專注」按鈕才開啟全螢幕專注模式（中心和紙櫻花圓框＋共用海浪白噪音）。 */
 (function () {
   "use strict";
   var dock = document.getElementById("dock"), dockIn = dock && dock.querySelector(".dock-in");
@@ -10,39 +9,98 @@
   var reg = EYTimer._reg || {}, order = [], seq = 0, sel = null, ackedLocal = {}, box = null, sig = "";
   var focusOpen = false, focusEl = null, focusSig = "";
 
+  var FOCUS_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
+  var WAVE_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 13q2.5-3 5 0t5 0 5 0 5 0"/><path d="M2 18q2.5-3 5 0t5 0 5 0 5 0"/></svg>';
+
+  /* 和紙櫻花圓框插畫（淺色和紙／深色藍墨皆由 CSS class 調色，零外部圖檔相依） */
+  var SAKURA_SVG =
+    '<svg class="fx-sakura-svg" viewBox="0 0 128 128" aria-hidden="true">' +
+      '<circle class="sk-bg" cx="64" cy="64" r="62"/>' +
+      '<circle class="sk-halo" cx="68" cy="60" r="34"/>' +
+      /* 枝幹與小枝 */
+      '<path class="sk-branch" d="M12 92 C34 86, 50 74, 72 58 C88 46, 102 38, 118 34"/>' +
+      '<path class="sk-twig" d="M46 77 C43 63, 45 50, 52 40"/>' +
+      '<path class="sk-twig" d="M78 54 C90 56, 100 62, 108 70"/>' +
+      /* 兩片嫩葉 */
+      '<path class="sk-leaf" d="M36 82 C26 74, 24 64, 34 62 C41 61, 44 71, 36 82 Z"/>' +
+      '<path class="sk-leaf" d="M96 42 C104 33, 113 33, 113 41 C113 48, 103 49, 96 42 Z"/>' +
+      /* 主櫻花（五瓣帶櫻花缺口） */
+      '<g transform="translate(68 60)">' +
+        '<path class="sk-petal" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-hi" transform="rotate(72)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal" transform="rotate(144)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-hi" transform="rotate(216)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal" transform="rotate(288)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        /* 花蕊 */
+        '<line class="sk-stamen" x1="0" y1="0" x2="0" y2="-11"/>' +
+        '<line class="sk-stamen" x1="0" y1="0" x2="10" y2="-4"/>' +
+        '<line class="sk-stamen" x1="0" y1="0" x2="6" y2="9"/>' +
+        '<line class="sk-stamen" x1="0" y1="0" x2="-7" y2="8"/>' +
+        '<line class="sk-stamen" x1="0" y1="0" x2="-10" y2="-3"/>' +
+        '<circle class="sk-pollen" cx="0" cy="-12" r="1.7"/>' +
+        '<circle class="sk-pollen" cx="11" cy="-4.5" r="1.7"/>' +
+        '<circle class="sk-pollen" cx="6.5" cy="10" r="1.7"/>' +
+        '<circle class="sk-pollen" cx="-7.5" cy="9" r="1.7"/>' +
+        '<circle class="sk-pollen" cx="-11" cy="-3.5" r="1.7"/>' +
+        '<circle class="sk-core" cx="0" cy="0" r="3.4"/>' +
+      '</g>' +
+      /* 左上小櫻花 */
+      '<g transform="translate(46 42) scale(0.54) rotate(-18)">' +
+        '<path class="sk-petal-sm" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-sm" transform="rotate(72)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-sm" transform="rotate(144)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-sm" transform="rotate(216)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<path class="sk-petal-sm" transform="rotate(288)" d="M0 -3 C-7 -12, -11 -25, -4 -31 C-2 -33, -1 -29, 0 -27 C1 -29, 2 -33, 4 -31 C11 -25, 7 -12, 0 -3 Z"/>' +
+        '<circle class="sk-core" cx="0" cy="0" r="3.6"/>' +
+      '</g>' +
+      /* 右下花苞 */
+      '<g transform="translate(103 70) rotate(26)">' +
+        '<path class="sk-petal-hi" d="M0 0 C-5 -4, -6 -11, 0 -14 C6 -11, 5 -4, 0 0 Z"/>' +
+      '</g>' +
+      /* 飄落小花瓣 */
+      '<path class="sk-drift" d="M29 31 C25 27, 25 22, 30 22 C33 22, 34 27, 29 31 Z" transform="rotate(-24 29 26)"/>' +
+      '<path class="sk-drift" d="M90 96 C86 93, 86 88, 91 88 C94 88, 95 93, 90 96 Z" transform="rotate(32 90 92)"/>' +
+    '</svg>';
+
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function btn(cls, label, txt) { var b = el("button", cls, txt); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; }
-  function curTab() { var t = document.querySelector('.tabs [aria-selected="true"]'); return t ? t.id.replace("tab-", "") : "today"; }
   function nameOf(node) {
     var row = node.closest(".row"), base = "", lab = node.querySelector(".tm-l");
     var st = node.closest(".step"), s = row && row.querySelector(":scope > .item > span");
-    if (st) { base = (s || {}).textContent || ""; base = base.replace(/（.*$/, "") + "・" + ((st.querySelector(".st") || {}).textContent || "").replace(/（.*$/, ""); }
-    else {
+    if (st) {
+      base = (s || {}).textContent || "";
+      base = base.replace(/（.*$/, "") + "・" + ((st.querySelector(".st") || {}).textContent || "").replace(/（.*$/, "");
+    } else {
       base = s ? s.textContent.replace(/[（(：].*$/, "") : "";
-      if (node.dataset.seq === "1") return (base.trim() + "・全程");
+      /* r3 定案：全程省略「・全程」後綴 */
+      if (node.dataset.seq === "1") return base.trim();
       var lt = lab ? lab.textContent : "";
-      if (lt.length >= 3 && lt !== "全程") base = lt; else if (lt && lt !== "全程") base += "・" + lt;
+      if (lt.length >= 3 && lt !== "全程") base = lt;
+      else if (lt && lt !== "全程") base += "・" + lt;
     }
     return base.trim();
   }
   function tmOf(key) { return document.querySelector('.tm[data-key="' + CSS.escape(key) + '"]'); }
   function press(key, cls) { var t = tmOf(key), b = t && t.querySelector(cls); if (b) b.click(); }
 
-  // ---------- 跳到項目（重用 routine-r6.js 的 goTo／flash，highlight 改用 d3-jump） ----------
+  /* 跳到項目 */
   function jump(node) {
     if (!node || !node.isConnected) return;
     var row = node.closest(".row");
     if (window.EYRoutine && EYRoutine.goTo) EYRoutine.goTo(node);
     var n = 0, iv = setInterval(function () {
       n++;
-      if (row.classList.contains("bell") || n > 20) {
-        clearInterval(iv); row.classList.remove("bell"); row.classList.add("d3-jump");
-        setTimeout(function () { row.classList.remove("d3-jump"); }, 1600);
+      if ((row && row.classList.contains("bell")) || n > 20) {
+        clearInterval(iv);
+        if (row) {
+          row.classList.remove("bell"); row.classList.add("d3-jump");
+          setTimeout(function () { row.classList.remove("d3-jump"); }, 1600);
+        }
       }
     }, 25);
   }
 
-  // ---------- dock 內容 ----------
+  /* ---------- dock 內容（恢復 r3 核准版） ---------- */
   function build() {
     box = el("div", "d3-box");
     dockIn.appendChild(box);
@@ -65,30 +123,35 @@
     if (!box || !box.isConnected) build();
     var snap = active();
     noteOrder(snap);
-    if (!snap.length) { if (box.childNodes.length) box.textContent = ""; dock.removeAttribute("data-status"); sig = ""; focusOpen = false; renderFocus(null, []); setH(); return; }
+    if (!snap.length) {
+      if (box.childNodes.length) box.textContent = "";
+      dock.removeAttribute("data-status"); dock.removeAttribute("data-seq");
+      sig = ""; focusOpen = false;
+      renderFocus(null, [], false, "", 0);
+      setH();
+      return;
+    }
     var sorted = snap.slice().sort(function (a, b) { return rank(b.key) - rank(a.key); });
     var cur = sorted.filter(function (s) { return s.key === sel; })[0] || sorted[0];
     sel = cur.key;
     var t = cur.el, seqOn = t.dataset.seq === "1" && !!t.querySelector(".tm-steps i");
     var nm = nameOf(t), others = snap.length - 1;
-    dock.dataset.status = cur.status; dock.dataset.seq = seqOn ? "1" : "0";
+    dock.dataset.status = cur.status;
+    dock.dataset.seq = seqOn ? "1" : "0";
 
-    // 結構簽名：變了才重建，其餘只更新文字
     var ns = [cur.key, cur.status, seqOn, others, nm, others ? snap.map(function (s) { return s.key; }).join(",") : ""].join("|");
     if (ns !== sig) {
       sig = ns; box.textContent = "";
+      var prog = el("div", "d3-prog"); prog.setAttribute("aria-hidden", "true"); prog.appendChild(el("i")); box.appendChild(prog);
       var row = el("div", "d3-row"); box.appendChild(row);
-      // 圓相 Enso：左邊一個圓，時間在圓心，圓周是進度
-      var ring = el("span", "d3-ring");
-      ring.innerHTML = '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle class="d3-ring-bg" cx="32" cy="32" r="28"/><circle class="d3-ring-fg" cx="32" cy="32" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg>';
-      var tm = el("span", "d3-time"); tm.setAttribute("role", "timer"); ring.appendChild(tm);
-      row.appendChild(ring);
       var nb = btn("d3-name"); nb.appendChild(el("span", "d3-nm", nm)); nb.setAttribute("aria-label", nm + "，點一下跳到這一項");
       nb.dataset.act = "jump"; row.appendChild(nb);
-      if (cur.status !== "done") { var fb = btn("d3-focus", "專注模式：只看現在這個動作", "專注"); fb.dataset.act = "focus"; row.appendChild(fb); }
       if (cur.status === "done") {
-        var rb = btn("d3-reset", "重設計時", "重設"); rb.dataset.act = "reset"; row.appendChild(rb);
+        var d = el("span", "d3-done"); d.appendChild(el("b", "", "時間到")); d.appendChild(el("small", "", "點一下重設")); d.dataset.act = "reset"; row.appendChild(d);
+        var rb = btn("d3-reset", "重設計時"); rb.dataset.act = "reset"; row.appendChild(rb);
       } else {
+        var tm = el("span", "d3-time"); tm.setAttribute("role", "timer"); row.appendChild(tm);
+        var fb = btn("d3-focus-btn", "進入專注模式"); fb.innerHTML = FOCUS_ICO + "<span>專注</span>"; fb.dataset.act = "focus"; row.appendChild(fb);
         var pp = btn("d3-pp"); pp.dataset.act = "pp"; row.appendChild(pp);
       }
       if (others > 0) { var mb = btn("d3-more", "還有 " + others + " 個計時，點一下切換", "＋" + others); mb.dataset.act = "more"; row.appendChild(mb); }
@@ -103,11 +166,15 @@
         box.appendChild(ctl);
       }
     }
-    var fg = box.querySelector(".d3-ring-fg");
-    if (fg) fg.style.strokeDashoffset = (175.9 * (1 - (cur.status === "done" ? 100 : cur.pct) / 100)).toFixed(1);
-    var tt = box.querySelector(".d3-time"); if (tt) tt.textContent = cur.status === "done" ? "時間到" : EYTimer.fmt(cur.remain);
+    var pr = box.querySelector(".d3-prog"); if (pr) pr.style.setProperty("--p", cur.status === "done" ? 100 : cur.pct.toFixed(1));
+    var tt = box.querySelector(".d3-time"); if (tt) tt.textContent = EYTimer.fmt(cur.remain);
     var ppb = box.querySelector(".d3-pp");
-    if (ppb) { var paused = cur.status === "paused"; ppb.dataset.a = paused ? "resume" : "pause"; ppb.textContent = paused ? "繼續" : "暫停"; ppb.setAttribute("aria-label", paused ? "繼續" : "暫停"); }
+    if (ppb) {
+      var paused = cur.status === "paused";
+      ppb.dataset.a = paused ? "resume" : "pause";
+      ppb.textContent = paused ? "繼續" : "暫停";
+      ppb.setAttribute("aria-label", paused ? "繼續" : "暫停");
+    }
     if (seqOn) {
       var sg = box.querySelector(".d3-segline .d3-seg"), src = t.querySelector(".tm-seg");
       if (sg && src && sg.textContent !== src.textContent) sg.textContent = src.textContent;
@@ -126,6 +193,7 @@
     renderFocus(cur, snap, seqOn, nm, others);
     setH();
   }
+
   function setH() {
     var h = dock.hidden ? 0 : dockIn.offsetHeight;
     document.body.style.setProperty("--d3-h", (h + 10) + "px");
@@ -134,13 +202,13 @@
   window.addEventListener("resize", setH);
   window.addEventListener("orientationchange", setH);
 
-  // ---------- 事件 ----------
+  /* ---------- dock 事件 ---------- */
   dockIn.addEventListener("click", function (e) {
     var a = e.target.closest("[data-act]"), snap = active(), s = snap.filter(function (x) { return x.key === sel; })[0];
     if (!s) return;
     if (!a) { if (s.status === "done" && e.target.closest(".d3-box")) doReset(s); return; }
     var act = a.dataset.act;
-    if (act === "focus") focusOpen = true;
+    if (act === "focus") { focusOpen = true; focusSig = ""; }
     else if (act === "jump") { if (s.status === "done") doReset(s); else jump(s.el); }
     else if (act === "pp") press(s.key, ".tm-pause");
     else if (act === "minus") press(s.key, ".tm-minus");
@@ -152,52 +220,58 @@
     }
     setTimeout(render, 0);
   });
+
   function doReset(s) {
-    ackedLocal[s.key] = 1; if (EYTimer.ack) EYTimer.ack(s.key);
+    ackedLocal[s.key] = 1;
+    if (EYTimer.ack) EYTimer.ack(s.key);
     press(s.key, ".tm-reset");
     if (sel === s.key) sel = null;
-    setTimeout(function () {
-      // 同步 toast：routine-r6 在重設後會自己清掉；這裡觸發一次重新整理
-      document.dispatchEvent(new CustomEvent("eytimer:tick"));
-    }, 0);
+    focusOpen = false;
+    setTimeout(function () { document.dispatchEvent(new CustomEvent("eytimer:tick")); }, 0);
   }
 
-  // 清單裡的開始：記錄「最近開始」
+  /* 清單裡按 ▶：只記住最近開始，不自動開專注模式（r3 定案） */
   document.addEventListener("click", function (e) {
     var go = e.target.closest && e.target.closest(".tm .tm-go"); if (!go) return;
-    var t = go.closest(".tm"); if (t && t.dataset.key) { bump(t.dataset.key); delete ackedLocal[t.dataset.key]; focusOpen = true; }
+    var t = go.closest(".tm");
+    if (t && t.dataset.key) { bump(t.dataset.key); delete ackedLocal[t.dataset.key]; }
     setTimeout(render, 0);
   }, true);
 
-  // 清單裡進行中的小記號：點一下 → 跳到這一項（和點 dock 名稱相同）
+  /* 清單裡進行中的 36px 圓點記號：點一下 → 跳到這一項 */
   function markList() {
     document.querySelectorAll(".tm").forEach(function (t) {
       var on = t.dataset.status && t.dataset.status !== "idle";
-      if (on) { if (t.getAttribute("role") !== "button") { t.setAttribute("role", "button"); t.tabIndex = 0; } var lab = nameOf(t) + "，" + (t.dataset.status === "done" ? "時間到" : t.dataset.status === "paused" ? "已暫停" : "計時中") + "，點一下跳到這一項"; if (t.getAttribute("aria-label") !== lab) t.setAttribute("aria-label", lab); }
-      else if (t.hasAttribute("role")) { t.removeAttribute("role"); t.removeAttribute("tabindex"); t.removeAttribute("aria-label"); }
+      if (on) {
+        if (t.getAttribute("role") !== "button") { t.setAttribute("role", "button"); t.tabIndex = 0; }
+        var lab = nameOf(t) + "，" + (t.dataset.status === "done" ? "時間到" : t.dataset.status === "paused" ? "已暫停" : "計時中") + "，點一下跳到這一項";
+        if (t.getAttribute("aria-label") !== lab) t.setAttribute("aria-label", lab);
+      } else if (t.hasAttribute("role")) {
+        t.removeAttribute("role"); t.removeAttribute("tabindex"); t.removeAttribute("aria-label");
+      }
     });
   }
-  // 按下當下記下是否為閒置小籤：開始的那一下不算「點記號」
   var fromIdle = false;
   document.addEventListener("click", function (e) {
-    var t0 = e.target.closest && e.target.closest('.tm');
-    fromIdle = !t0 || t0.dataset.status === "idle" || !!e.target.closest('button');
+    var t0 = e.target.closest && e.target.closest(".tm");
+    fromIdle = !t0 || t0.dataset.status === "idle" || !!e.target.closest("button");
   }, true);
   document.addEventListener("click", function (e) {
-    if (!e.isTrusted || fromIdle || (e.target.closest && e.target.closest('#dock'))) return;
+    if (!e.isTrusted || fromIdle || (e.target.closest && e.target.closest("#dock"))) return;
     var t = e.target.closest && e.target.closest('.tm[role="button"]'); if (!t || t.dataset.status === "idle") return;
     jump(t);
   });
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && focusOpen) { focusOpen = false; render(); return; }
     if (e.key !== "Enter" && e.key !== " ") return;
     var t = e.target.closest && e.target.closest('.tm[role="button"]'); if (!t) return;
     e.preventDefault(); jump(t);
   });
 
-  // toast 點掉 done → dock 也收起（ackedLocal 由 done 狀態消失自動清）
   var toasts = document.getElementById("toasts");
-  toasts && toasts.addEventListener("click", function () { setTimeout(function () { EYTimer.snapshot().forEach(function (s) { if (s.status === "done") ackedLocal[s.key] = 1; }); render(); }, 0); });
-
+  toasts && toasts.addEventListener("click", function () {
+    setTimeout(function () { EYTimer.snapshot().forEach(function (s) { if (s.status === "done") ackedLocal[s.key] = 1; }); render(); }, 0);
+  });
   document.addEventListener("eytimer:tick", function () {
     EYTimer.snapshot();
     Object.keys(ackedLocal).forEach(function (k) { if (!reg[k] || reg[k].status !== "done") delete ackedLocal[k]; });
@@ -206,122 +280,225 @@
   document.querySelector(".tabs") && document.querySelector(".tabs").addEventListener("click", function () { setTimeout(render, 0); });
   var cl = document.getElementById("checklist");
   if (cl && window.MutationObserver) new MutationObserver(function () { render(); markList(); }).observe(cl, { childList: true });
-  // ---------- 專注模式：每個動作就專注在那個動作 ----------
+
+  /* ---------- 專注模式（r3 定案：櫻花圓框＋共用海浪聲＋底部單一收起鈕） ---------- */
   var CUES = [
-    [/掌敷/, "☾", "閉眼，雙手輕蓋眼睛<br>什麼都不用看"],
-    [/冷敷/, "✦", "冷敷眼睛<br>放鬆，不要用力眨"],
-    [/熱敷/, "☀", "熱敷眼睛<br>感受溫暖，慢慢呼吸"],
-    [/望遠|遠眺|看遠/, "◎", "望向最遠的地方<br>讓眼睛自己放鬆"],
-    [/轉睛|眼球|繞圈|∞/, "∞", "慢慢轉動眼球<br>頭不要跟著動"],
-    [/轉頭/, "↻", "慢慢左右轉頭<br>肩膀不要跟著動"],
-    [/轉肩|肩膀/, "◐", "肩膀往後畫大圓<br>越慢越好"],
-    [/開胸/, "✿", "雙手往後打開<br>胸口朝前，深呼吸"],
-    [/伸展|拉長|側彎/, "↑", "拉長身體<br>停在舒服的位置呼吸"],
-    [/洗眼|洗眼睛/, "◌", "輕輕洗眼睛<br>不要揉"],
-    [/太陽|紅光|陽光/, "☀", "輕輕看向光<br>不舒服就閉眼休息"],
-    [/躺/, "☾", "躺下來<br>全身放鬆，慢慢呼吸"],
-    [/呼吸|禪定|冥想/, "○", "跟著呼吸<br>什麼都不用想"]
+    [/掌敷/, "閉眼，雙手輕蓋眼睛，什麼都不用看"],
+    [/冷敷/, "冷敷眼睛，放鬆，不要用力眨"],
+    [/熱敷/, "熱敷眼睛，感受溫暖，慢慢呼吸"],
+    [/望遠|遠眺|看遠/, "望向最遠的地方，讓眼睛自己放鬆"],
+    [/轉睛|眼球|繞圈|∞/, "慢慢轉動眼球，頭不要跟著動"],
+    [/轉頭/, "慢慢左右轉頭，肩膀不要跟著動"],
+    [/轉肩|肩膀/, "肩膀往後畫大圓，越慢越好"],
+    [/開胸/, "雙手往後打開，胸口朝前，深呼吸"],
+    [/伸展|拉長|側彎/, "拉長身體，停在舒服的位置呼吸"],
+    [/洗眼|洗眼睛/, "輕輕洗眼睛，不要揉"],
+    [/太陽|紅光|陽光/, "輕輕看向光，不舒服就閉眼休息"],
+    [/躺/, "躺下來，全身放鬆，慢慢呼吸"],
+    [/呼吸|禪定|冥想|靜坐/, "跟著呼吸，什麼都不用想"]
   ];
-  function cueOf(name) {
-    for (var i = 0; i < CUES.length; i++) if (CUES[i][0].test(name)) return CUES[i];
-    return [null, "◐", "專注在這個動作<br>慢慢呼吸"];
+  function cueText(name) {
+    for (var i = 0; i < CUES.length; i++) if (CUES[i][0].test(name)) return CUES[i][1];
+    return "專注在這個動作，慢慢呼吸";
   }
+
+  function adjustFocus(cur, dir) {
+    if (!cur) return;
+    var st = reg[cur.key];
+    if (st && st.seq) {
+      var idx = Math.min(st.fired || 0, st.seq.length - 1);
+      if (!st._seqCloned) { st.seq = st.seq.map(function (x) { return x.slice(); }); st._seqCloned = true; }
+      var orig = st.seq[idx][0];
+      var next = Math.max(10, Math.min(orig + 600, orig + dir * 30));
+      st.seq[idx][0] = next;
+      document.dispatchEvent(new CustomEvent("eytimer:tick"));
+    } else {
+      press(cur.key, dir > 0 ? ".tm-plus" : ".tm-minus");
+    }
+  }
+
+  function syncFocusWave() {
+    if (!focusEl || !window.ZenOcean) return;
+    var on = window.ZenOcean.isOn();
+    var vol = window.ZenOcean.getVolume();
+    var wb = focusEl.querySelector(".fx-wave .wave-btn");
+    var volBox = focusEl.querySelector(".fx-wave .vol");
+    var rng = focusEl.querySelector(".fx-wave input[type=range]");
+    var note = focusEl.querySelector(".fx-wave-note");
+    if (wb) {
+      wb.setAttribute("aria-pressed", on ? "true" : "false");
+      wb.setAttribute("aria-label", "海浪聲：" + (on ? "開" : "關"));
+      var st = wb.querySelector(".st"); if (st) st.textContent = on ? "開" : "關";
+    }
+    if (volBox) volBox.hidden = !on;
+    if (note) note.hidden = on;
+    if (rng && document.activeElement !== rng) rng.value = String(vol);
+  }
+
   function buildFocus() {
     focusEl = el("div", "d3-focus"); focusEl.hidden = true;
-    focusEl.setAttribute("role", "dialog"); focusEl.setAttribute("aria-label", "專注模式");
+    focusEl.setAttribute("role", "dialog"); focusEl.setAttribute("aria-modal", "true"); focusEl.setAttribute("aria-label", "專注模式");
     focusEl.innerHTML =
-      '<div class="f-sun" aria-hidden="true"></div>' +
-      '<div class="f-petal p1" aria-hidden="true"></div><div class="f-petal p2" aria-hidden="true"></div><div class="f-petal p3" aria-hidden="true"></div>' +
-      '<div class="f-top"><span class="f-parent"></span><span class="f-dots" aria-hidden="true"></span><span class="f-count"></span></div>' +
-      '<div class="f-main"><div class="f-ringwrap">' +
-      '<svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><circle class="f-ring-bg" cx="75" cy="75" r="68"/><circle class="f-ring-fg" cx="75" cy="75" r="68" stroke-dasharray="427.3" stroke-dashoffset="427.3"/></svg>' +
-      '<div class="f-cue" aria-hidden="true">◐</div></div>' +
-      '<div class="f-act"></div><div class="f-how"></div><div class="f-time" role="timer"></div></div>' +
-      '<div class="f-next"></div>' +
-      '<div class="f-btns"><button type="button" class="f-go" data-fact="pp"></button>' +
-      '<button type="button" class="f-sub f-minus" data-fact="minus" aria-label="減少時間">−</button>' +
-      '<button type="button" class="f-sub f-plus" data-fact="plus" aria-label="增加時間">＋</button>' +
-      '<button type="button" class="f-sub f-more" data-fact="more">切換</button>' +
-      '<button type="button" class="f-sub" data-fact="collapse">收起</button>' +
-      '<button type="button" class="f-sub f-end" data-fact="reset">結束</button></div>';
-    document.body.appendChild(focusEl);
+      '<div class="fx">' +
+        '<header class="fx-top">' +
+          '<span class="fx-handle" aria-hidden="true"></span>' +
+          '<div class="fx-topinfo">' +
+            '<span class="fx-parent"></span>' +
+            '<span class="fx-beads" aria-hidden="true"></span>' +
+            '<span class="fx-count"></span>' +
+          '</div>' +
+        '</header>' +
+        '<section class="fx-main">' +
+          '<div class="fx-sakura">' +
+            '<svg class="fx-sakura-ring" viewBox="0 0 158 158" aria-hidden="true">' +
+              '<circle class="ring" cx="79" cy="79" r="76"/>' +
+              '<circle class="prog" cx="79" cy="79" r="76" stroke-dasharray="477.5" stroke-dashoffset="477.5"/>' +
+            '</svg>' +
+            '<div class="fx-sakura-medallion">' + SAKURA_SVG + '</div>' +
+          '</div>' +
+          '<h1 class="fx-title"></h1>' +
+          '<p class="fx-how"></p>' +
+          '<div class="fx-time" role="timer"></div>' +
+          '<p class="fx-left"></p>' +
+          '<p class="fx-next"></p>' +
+        '</section>' +
+        '<footer class="fx-foot">' +
+          '<div class="fx-adj" hidden>' +
+            '<button type="button" data-fact="minus" aria-label="減少 30 秒">−</button>' +
+            '<button type="button" class="r" data-fact="reset" aria-label="重設計時"></button>' +
+            '<button type="button" data-fact="plus" aria-label="增加 30 秒">＋</button>' +
+          '</div>' +
+          '<div class="fx-btns">' +
+            '<button type="button" class="fx-primary" data-fact="pp">❚❚ 暫停</button>' +
+            '<button type="button" class="fx-sub" data-fact="close">收起</button>' +
+            '<button type="button" class="fx-sub" data-fact="end">結束</button>' +
+          '</div>' +
+          '<div class="fx-wave">' +
+            '<div class="fx-wave-row">' +
+              '<button type="button" class="wave-btn" data-fact="wave" aria-pressed="false" aria-label="海浪聲：關">' + WAVE_ICO + '<span>海浪</span><span class="st">關</span></button>' +
+              '<div class="vol" hidden><span>小聲</span><input type="range" min="0" max="100" value="40" aria-label="海浪聲音量"><span>大聲</span></div>' +
+            '</div>' +
+            '<p class="fx-wave-note">預設關閉，不會自動播放。打開後可直接拖曳音量。</p>' +
+          '</div>' +
+        '</footer>' +
+      '</div>';
+
     focusEl.addEventListener("click", function (e) {
-      var a = e.target.closest("[data-fact]"); if (!a) return;
-      var snap = active(), s = snap.filter(function (x) { return x.key === sel; })[0]; if (!s) return;
-      var act = a.dataset.fact;
-      if (act === "pp") press(s.key, ".tm-pause");
-      else if (act === "minus") press(s.key, ".tm-minus");
-      else if (act === "plus") press(s.key, ".tm-plus");
-      else if (act === "collapse") focusOpen = false;
-      else if (act === "reset") { focusOpen = false; doReset(s); }
-      else if (act === "more") {
-        var sorted = snap.slice().sort(function (x, y) { return rank(y.key) - rank(x.key); });
-        var i = sorted.indexOf(s); sel = sorted[(i + 1) % sorted.length].key; sig = "";
+      var b = e.target.closest("[data-fact]"); if (!b) return;
+      var act = b.dataset.fact;
+      if (act === "wave") {
+        if (window.ZenOcean) window.ZenOcean.toggle();
+        syncFocusWave();
+        return;
       }
+      var snap = active(), s = snap.filter(function (x) { return x.key === sel; })[0];
+      if (!s) { focusOpen = false; render(); return; }
+      if (act === "close") { focusOpen = false; }
+      else if (act === "pp") press(s.key, ".tm-pause");
+      else if (act === "minus") adjustFocus(s, -1);
+      else if (act === "plus") adjustFocus(s, 1);
+      else if (act === "reset" || act === "end") doReset(s);
       setTimeout(render, 0);
     });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && focusOpen) { focusOpen = false; render(); }
+
+    var rng = focusEl.querySelector(".fx-wave input[type=range]");
+    rng && rng.addEventListener("input", function () {
+      if (window.ZenOcean) window.ZenOcean.setVolume(parseInt(rng.value, 10));
     });
-  }
-  function renderFocus(cur, snap, seqOn, nm, others) {
-    if (!focusEl) buildFocus();
-    if (!focusOpen || !cur) {
-      if (!focusEl.hidden) { focusEl.hidden = true; document.body.classList.remove("d3-focus-on"); }
-      focusSig = ""; return;
+
+    if (window.ZenOcean && window.ZenOcean.subscribe) {
+      window.ZenOcean.subscribe(syncFocusWave);
     }
-    var st = reg[cur.key] || {}, done = cur.status === "done", paused = cur.status === "paused";
-    var act = nm, parent = "現在只做這一件", count = "", next = "", frac = cur.pct / 100, theme = 0;
-    var timeTxt = "還剩 " + EYTimer.fmt(cur.remain);
-    if (seqOn && st.seq) {
-      var elSec = (st.base + (cur.status === "running" ? Date.now() - st.at : 0)) / 1000;
-      var bounds = [], acc = 0;
-      st.seq.forEach(function (x) { acc += x[0]; bounds.push(acc); });
-      var i = 0; while (i < bounds.length - 1 && bounds[i] <= elSec) i++;
-      var segStart = i ? bounds[i - 1] : 0, segLen = st.seq[i][0];
-      act = st.seq[i][1]; parent = nm.replace(/・全程$/, "");
+    document.body.appendChild(focusEl);
+    syncFocusWave();
+  }
+
+  function renderFocus(cur, snap, seqOn, nm, others) {
+    if (!focusOpen || !cur) {
+      if (focusEl && !focusEl.hidden) { focusEl.hidden = true; document.body.classList.remove("d3-focus-on"); }
+      return;
+    }
+    if (!focusEl) buildFocus();
+    var st = reg[cur.key], done = cur.status === "done", paused = cur.status === "paused";
+    var act = nm, parent = nm, count = "", next = "", frac = (done ? 100 : cur.pct) / 100;
+    var timeTxt = EYTimer.fmt(cur.remain), leftTxt = "";
+    var beadsEl = focusEl.querySelector(".fx-beads");
+
+    if (seqOn && st && st.seq) {
+      var i = Math.min(st.fired || 0, st.seq.length - 1);
+      var seg = st.seq[i], before = 0;
+      for (var k = 0; k < i; k++) before += st.seq[k][0] * 1000;
+      var elMs = st.base + (st.status === "running" ? Date.now() - st.at : 0);
+      var segMs = seg[0] * 1000;
+      var segRem = Math.max(0, (before + segMs - elMs) / 1000);
+      act = seg[1] || nm;
       count = (i + 1) + " / " + st.seq.length;
-      next = i + 1 < st.seq.length ? "下一個：" + st.seq[i + 1][1] : "這是最後一個";
-      frac = segLen ? Math.min(1, Math.max(0, (elSec - segStart) / segLen)) : 1;
-      theme = i % 5;
-      timeTxt = "本段還剩 " + EYTimer.fmt(Math.max(0, bounds[i] - elSec)) + "・全程還剩 " + EYTimer.fmt(cur.remain);
-      var dots = focusEl.querySelector(".f-dots");
-      var dsig = st.seq.length + ":" + i;
-      if (dots.dataset.sig !== dsig) {
-        dots.dataset.sig = dsig; dots.textContent = "";
-        st.seq.forEach(function (_, k) { var d = el("i", k < i ? "done" : k === i ? "on" : ""); dots.appendChild(d); });
+      next = i + 1 < st.seq.length ? "下一個：" + st.seq[i + 1][1] : "最後一個動作";
+      frac = Math.min(1, Math.max(0, (elMs - before) / segMs));
+      timeTxt = EYTimer.fmt(segRem);
+      leftTxt = paused ? ("已暫停・全套剩餘 " + EYTimer.fmt(cur.remain)) : ("全套剩餘 " + EYTimer.fmt(cur.remain));
+      beadsEl.hidden = done;
+      if (!done && beadsEl.children.length !== st.seq.length) {
+        beadsEl.textContent = "";
+        for (var m = 0; m < st.seq.length; m++) beadsEl.appendChild(el("i"));
+      }
+      if (!done) {
+        for (var n = 0; n < st.seq.length; n++) {
+          beadsEl.children[n].className = n < i ? "on" : n === i ? "cur" : "";
+        }
       }
     } else {
-      focusEl.querySelector(".f-dots").textContent = "";
-      var h = 0; for (var c = 0; c < nm.length; c++) h += nm.charCodeAt(c);
-      theme = h % 5;
+      beadsEl.hidden = true;
+      beadsEl.textContent = "";
+      leftTxt = paused ? "已暫停" : "";
     }
-    if (done) { act = "時間到"; parent = nm; next = ""; frac = 1; theme = 1; timeTxt = "這一件做完了"; }
-    if (paused && !done) timeTxt = "已暫停・" + timeTxt;
-    var cue = cueOf(act + " " + parent);
-    var ns = [cur.key, cur.status, act, theme, others, seqOn].join("|");
-    focusEl.className = "d3-focus f-theme-" + theme;
+
+    if (done) {
+      act = "時間到";
+      next = "";
+      frac = 1;
+      leftTxt = "";
+    }
+
     focusEl.dataset.status = cur.status;
+    var ns = [cur.key, cur.status, act, count, seqOn].join("|");
     if (ns !== focusSig) {
       focusSig = ns;
-      focusEl.querySelector(".f-parent").textContent = parent;
-      focusEl.querySelector(".f-count").textContent = count;
-      focusEl.querySelector(".f-cue").textContent = done ? "✓" : cue[1];
-      focusEl.querySelector(".f-act").textContent = act;
-      focusEl.querySelector(".f-how").innerHTML = done ? "眼睛和肩膀都鬆一點了嗎？" : cue[2];
-      focusEl.querySelector(".f-next").textContent = next;
-      var go = focusEl.querySelector(".f-go");
+      focusEl.querySelector(".fx-parent").textContent = parent;
+      focusEl.querySelector(".fx-count").textContent = done ? "" : count;
+      focusEl.querySelector(".fx-title").textContent = act;
+      focusEl.querySelector(".fx-how").textContent = done ? "眼睛和肩膀都鬆一點了嗎？" : cueText(act + " " + parent);
+      var timeNode = focusEl.querySelector(".fx-time");
+      timeNode.hidden = done;
+      var nextNode = focusEl.querySelector(".fx-next");
+      nextNode.textContent = next;
+      nextNode.hidden = !next;
+      var adj = focusEl.querySelector(".fx-adj");
+      adj.hidden = !paused;
+      var go = focusEl.querySelector(".fx-primary");
       go.textContent = done ? "✓ 完成" : paused ? "▶ 繼續" : "❚❚ 暫停";
       go.dataset.fact = done ? "reset" : "pp";
-      focusEl.querySelector(".f-minus").style.display = paused && !seqOn ? "" : "none";
-      focusEl.querySelector(".f-plus").style.display = paused && !seqOn ? "" : "none";
-      focusEl.querySelector(".f-more").style.display = others > 0 && !done ? "" : "none";
-      focusEl.querySelector(".f-end").style.display = done ? "none" : "";
+      go.classList.toggle("outline", paused);
+      var endBtn = focusEl.querySelector('[data-fact="end"]');
+      if (endBtn) endBtn.hidden = done;
     }
-    focusEl.querySelector(".f-time").textContent = timeTxt;
-    focusEl.querySelector(".f-ring-fg").style.strokeDashoffset = (427.3 * (1 - frac)).toFixed(1);
+
+    var timeEl = focusEl.querySelector(".fx-time");
+    if (!done && timeEl) timeEl.textContent = timeTxt;
+    var leftEl = focusEl.querySelector(".fx-left");
+    if (leftEl) { leftEl.textContent = leftTxt; leftEl.hidden = !leftTxt; }
+    var ringProg = focusEl.querySelector(".fx-sakura-ring .prog");
+    if (ringProg) ringProg.style.strokeDashoffset = (477.5 * (1 - frac)).toFixed(1);
+
+    syncFocusWave();
     if (focusEl.hidden) { focusEl.hidden = false; document.body.classList.add("d3-focus-on"); }
   }
+
+  /* 等 ZenOcean 載入後也能補掛訂閱 */
+  window.addEventListener("zen:ocean-ready", function () {
+    if (window.ZenOcean && window.ZenOcean.subscribe) window.ZenOcean.subscribe(syncFocusWave);
+    syncFocusWave();
+  });
 
   build(); render(); markList();
 })();
