@@ -277,6 +277,15 @@
     syncHomeWave();
   }
 
+  /* r37b：觸控點一下海浪按鈕，波浪底線流動約 1.2 秒後回到靜止 */
+  document.addEventListener("pointerdown", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".wave-btn") : null;
+    if (!b) return;
+    b.classList.add("wv-glide");
+    clearTimeout(b._wvGlideT);
+    b._wvGlideT = setTimeout(function () { b.classList.remove("wv-glide"); }, 1200);
+  }, true);
+
   /* ================================================================
      2. 飲食可收合卡片（r3 定案）
      ================================================================ */

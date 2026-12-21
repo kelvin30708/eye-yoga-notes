@@ -406,3 +406,40 @@ body::before,body::after{opacity:var(--wave-o)!important}
 
 /* ---------- r37：清單上的計時小籤一律不顯示 − / ＋（加減留在專注模式與底部 dock） ---------- */
 .tm .tm-adj{display:none!important}
+
+/* ---------- r37b：海浪按鈕改成 no.lol 式的波浪底線文字（無外框、無底色、拿掉左側小圖示）；靜止不動，靠近／觸碰／按下時才流動 ---------- */
+.wave-btn{
+  position:relative;display:inline-flex;align-items:baseline;gap:5px;
+  min-height:48px;padding:6px 6px 14px;margin:0;
+  border:0!important;border-radius:6px;background:transparent!important;box-shadow:none!important;
+  color:var(--muted);font:400 .95rem var(--sans);cursor:pointer;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+}
+.wave-btn .st{font-size:.8rem;opacity:.9}
+.wave-btn svg.wv-ico{display:none!important}
+.wave-btn[aria-pressed="true"]{color:var(--matcha-ink);background:transparent!important}
+:root[data-theme="dark"] .wave-btn[aria-pressed="true"]{color:#F4B860}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wave-btn[aria-pressed="true"]{color:#F4B860}}
+.wave-btn::after{
+  content:"";position:absolute;left:6px;right:6px;bottom:5px;height:10px;pointer-events:none;
+  background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M-10,5 c 2.5,0,2.5,-3.4,5,-3.4 s 2.5,3.4,5,3.4 s 2.5,3.4,5,3.4 s 2.5,-3.4,5,-3.4 s 2.5,-3.4,5,-3.4 s 2.5,3.4,5,3.4 s 2.5,3.4,5,3.4 s 2.5,-3.4,5,-3.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") left center/20px 10px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M-10,5 c 2.5,0,2.5,-3.4,5,-3.4 s 2.5,3.4,5,3.4 s 2.5,3.4,5,3.4 s 2.5,-3.4,5,-3.4 s 2.5,-3.4,5,-3.4 s 2.5,3.4,5,3.4 s 2.5,3.4,5,3.4 s 2.5,-3.4,5,-3.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") left center/20px 10px repeat-x;
+  opacity:.6;
+}
+.wave-btn[aria-pressed="true"]::after{opacity:1}
+.wave-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 波浪底線：預設靜止；滑鼠靠近、鍵盤聚焦、按下、觸控點一下（wv-glide 約 1.2 秒）才流動 */
+.wave-btn::after{animation:wvUnderline 1.6s linear infinite;animation-play-state:paused}
+@keyframes wvUnderline{from{-webkit-mask-position:0 center;mask-position:0 center}to{-webkit-mask-position:-20px center;mask-position:-20px center}}
+@media (hover:hover){
+  .wave-btn:hover::after{animation-play-state:running}
+}
+.wave-btn:focus-visible::after,
+.wave-btn:active::after,
+.wave-btn.wv-glide::after{animation-play-state:running}
+/* 面板與專注模式裡的波浪線也保持靜止 */
+.wave-pop .wv-flow,.fx-wave .wv-flow{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  .wave-btn::after{animation:none!important}
+}
